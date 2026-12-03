@@ -1,15 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { analyzeSource, convertSource } from "../../src/application/workflow";
+import { SEMANTIC_DIAGNOSTIC_CODES } from "../../src/diagnostics";
 
 describe("application workflow", () => {
-  it("reports valid syntax separately from semantic completeness", () => {
+  it("uses the semantic provider to report completeness and references", () => {
     const result = analyzeSource("System = ref Missing");
 
     expect(result.syntaxValid).toBe(true);
-    expect(result.status).toBe("not_checked");
+    expect(result.status).toBe("valid_incomplete");
     expect(result.diagnostics[0]).toMatchObject({
-      code: "SEMANTIC_ANALYSIS_PENDING",
-      severity: "information",
+      code: SEMANTIC_DIAGNOSTIC_CODES.undefinedReference,
+      severity: "warning",
+    });
+  });
+
+  it("reports referenced sub-equation continuations as resolved", () => {
+    const result = analyzeSource("System = ref A\nA = i1 . C");
+
+    expect(result.status).toBe("valid_complete");
+    expect(result.diagnostics).toEqual([]);
+  });
+
+  it("reports an entry equation continuation as unresolved", () => {
+    const result = analyzeSource("System = i1 . C");
+
+    expect(result.status).toBe("valid_incomplete");
+    expect(result.diagnostics[0]).toMatchObject({
+      code: SEMANTIC_DIAGNOSTIC_CODES.unresolvedContinuation,
+      severity: "warning",
+      equationName: "System",
     });
   });
 
@@ -28,16 +47,16 @@ describe("application workflow", () => {
     expect(conversion.reparsed).toBe(false);
   });
 
-  it("converts syntactically valid input and reports semantic checks as pending", () => {
+  it("converts with the default semantic provider and preserves incomplete input", () => {
     const result = convertSource("System = i1 . ref Next", "SD", "SMD");
 
     expect(result.output).toBe("System = i1 . ref Next");
     expect(result.reparsed).toBe(true);
     expect(result.status).toBe("success_with_warnings");
     expect(result.diagnostics.map(({ code }) => code)).toEqual([
-      "SEMANTIC_ANALYSIS_PENDING",
-      "CONVERSION_COMPLETENESS_UNCHECKED",
-      "CONVERSION_REFERENCE_UNCHECKED",
+      SEMANTIC_DIAGNOSTIC_CODES.undefinedReference,
+      "CONVERSION_INCOMPLETE_SOURCE",
+      "CONVERSION_UNRESOLVED_REFERENCE",
     ]);
   });
 });
