@@ -1,0 +1,46 @@
+import type { Diagnostic, DiagramType } from "../shared/types";
+
+/**
+ * Consumer-facing semantic model required by the converter.
+ *
+ * Member B owns semantic analysis and should provide an adapter from the
+ * Common Semantic IR to this contract. `unknown` reference states deliberately
+ * let the converter preserve syntax before that provider is available.
+ */
+export type ReferenceResolution = "resolved" | "unresolved" | "unknown";
+
+export type ProcessNode =
+  | { kind: "interaction"; name: string }
+  | { kind: "continuation"; resolution: ReferenceResolution }
+  | {
+      kind: "reference";
+      target: string;
+      resolution: ReferenceResolution;
+    }
+  | { kind: "sequence"; elements: ProcessNode[] }
+  | { kind: "alternative"; branches: ProcessNode[] }
+  | { kind: "parallel"; branches: ProcessNode[] }
+  | {
+      /**
+       * Extension point for constructs that need a target-specific rule.
+       * Keep the source label so unsupported behavior can be reported rather
+       * than dropped.
+       */
+      kind: "extension";
+      construct: string;
+      sourceForm: DiagramType;
+      payload?: unknown;
+    };
+
+export interface SemanticEquation {
+  name: string;
+  expression: ProcessNode;
+}
+
+export interface ConversionDocument {
+  equations: SemanticEquation[];
+  /** Completeness result supplied by Member B; omitted means unknown. */
+  completeness?: "complete" | "incomplete" | "unknown";
+  /** Diagnostics from Member B's semantic analysis, passed through as-is. */
+  diagnostics?: Diagnostic[];
+}
