@@ -1,0 +1,77 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261203T133013Z-P31-f5303f4a22",
+  "event_type": "integration_result",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-03T13:30:13.382525Z",
+  "related_events": [
+    "E-20261203T103446Z-P22-a4d628bd13"
+  ],
+  "change_id": "C-P22-f8d4a06b79",
+  "target_branch": "people/P31/converter-ui",
+  "result": "success",
+  "merge_commit": "6ac9cf3108979a24d31439c5c72442eb94c38456",
+  "conflicts": [],
+  "conflict_resolution_summary": "No text conflicts; B's semantic and generator files merge cleanly after the shared C contract. C workflow/UI injection is a follow-up integration change owned by P31.",
+  "verification": {
+    "build": "pass",
+    "tests": "pass",
+    "semantic_review": "pass"
+  },
+  "summary": "Inspected B's exact Semantic IR, analyzer, continuation rule, ConversionDocument adapter, generator, diagnostics, and tests. The adapter matches C's contract; incomplete references/continuations remain explicit. B's rule treats entry continuations as unresolved and non-entry continuations as resolved when another equation directly references that equation.",
+  "validation": {
+    "automated_result": "pass",
+    "results": [
+      {
+        "argv": [
+          "C:\\Users\\a0932\\AppData\\Local\\pipx\\pipx\\venvs\\groupctl\\Scripts\\python.exe",
+          "scripts/install_node_dependencies.py"
+        ],
+        "exit_code": 0,
+        "stdout": "✓ Lockfile passes supply-chain policies (verified 5d ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +44\n++++++++++++++++++++++++++++++++++++++++++++\n\n   ╭────────────────────────────────────────────────────────────────────────╮\n   │                                                                        │\n   │                  Update available! 11.25.0 → 12.26.0.                  │\n   │                  Changelog: https://pnpm.io/v/12.26.0                  │\n   │   To update, run: Invoke-WebRequest https://get.pnpm.io/install.ps1    │\n   │                 -UseBasicParsing | Invoke-Expression                   │\n   │                                                                        │\n   ╰────────────────────────────────────────────────────────────────────────╯\n\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\a0932\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 44, reused 44, downloaded 0, added 44, done\n\ndependencies:\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ @types/react 19.3.3\n+ @types/react-dom 19.3.0\n+ @vitejs/plugin-react 6.3.0\n+ typescript 7.0.2\n+ vite 8.3.8\n+ vitest 5.1.2\n\nDone in 1.7s using pnpm v11.25.0\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/typescript/bin/tsc",
+          "-b",
+          "--pretty",
+          "false"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run"
+        ],
+        "exit_code": 0,
+        "stdout": "\n RUN  v5.1.2 C:/Users/a0932/AppData/Local/Temp/groupctl-test-adojgpbg/checkout\n\n\n Test Files  7 passed (7)\n      Tests  30 passed (30)\n   Start at  21:30:10\n   Duration  920ms (transform 63%, import 25%, worker 6%, tests 6%)\n\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vite/bin/vite.js",
+          "build"
+        ],
+        "exit_code": 0,
+        "stdout": "vite v8.3.8 building client environment for production...\ntransforming...\n✓ 25 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.55 kB │ gzip:  0.34 kB\ndist/assets/index--Z5j43dk.css    2.53 kB │ gzip:  1.13 kB\ndist/assets/index-CZJ_kQV9.js   234.84 kB │ gzip: 73.35 kB\n\n✓ built in 305ms\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      }
+    ]
+  }
+}
