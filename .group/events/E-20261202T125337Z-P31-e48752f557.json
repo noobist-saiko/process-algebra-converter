@@ -1,0 +1,22 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261202T125337Z-P31-e48752f557",
+  "event_type": "review",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-02T12:53:37.293266Z",
+  "related_events": [
+    "E-20261127T080606Z-P17-d6e5064950"
+  ],
+  "change_id": "C-P17-7bc140c278",
+  "verdict": "accept_with_changes",
+  "summary": "Reviewed the published lexer, AST, parser, diagnostics, docs, and tests. Accept the provisional core as a usable dependency for C; the official course grammar is still required before claiming full grammar coverage.",
+  "issues": [
+    "Grammar and constructs remain provisional as documented; confirm against official course grammar before extending or treating parser coverage as complete."
+  ],
+  "tests_run": [
+    "groupctl test C-P17-7bc140c278: pass (10 tests, tsc, build)"
+  ],
+  "inspected_commit": "9c862570cf53a7a522df48649266b2028b1b1042",
+  "evidence": []
+}
