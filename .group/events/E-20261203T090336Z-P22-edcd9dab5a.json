@@ -1,0 +1,75 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261203T090336Z-P22-edcd9dab5a",
+  "event_type": "test_result",
+  "group_id": "G01",
+  "person_id": "P22",
+  "created_at": "2026-12-03T09:03:36.144196Z",
+  "related_events": [],
+  "scope": "current",
+  "commit": "3d6038a3f0b18aa70bd424610f5050db3169f778",
+  "commands": [
+    "[\"/Users/dede/Library/Application Support/pipx/venvs/groupctl/bin/python\", \"scripts/install_node_dependencies.py\"]",
+    "[\"node\", \"node_modules/typescript/bin/tsc\", \"-b\", \"--pretty\", \"false\"]",
+    "[\"node\", \"node_modules/vitest/vitest.mjs\", \"run\"]",
+    "[\"node\", \"node_modules/vite/bin/vite.js\", \"build\"]"
+  ],
+  "automated_result": "pass",
+  "passed": null,
+  "failed": null,
+  "skipped": null,
+  "human_checks_required": [],
+  "summary": "Automated validation: pass",
+  "command_results": [
+    {
+      "argv": [
+        "/Users/dede/Library/Application Support/pipx/venvs/groupctl/bin/python",
+        "scripts/install_node_dependencies.py"
+      ],
+      "exit_code": 0,
+      "stdout": "✓ Lockfile passes supply-chain policies (verified 6d ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +45\n+++++++++++++++++++++++++++++++++++++++++++++\nPackages are cloned from the content-addressable store to the virtual store.\n  Content-addressable store is at: /Users/dede/Library/pnpm/store/v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 45, reused 45, downloaded 0, added 45, done\n\ndependencies:\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ @types/react 19.3.3\n+ @types/react-dom 19.3.0\n+ @vitejs/plugin-react 6.3.0\n+ typescript 7.0.2\n+ vite 8.3.8\n+ vitest 5.1.2\n\nDone in 411ms using pnpm v11.25.0\n",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    },
+    {
+      "argv": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    },
+    {
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "exit_code": 0,
+      "stdout": "\n\u001b[1m\u001b[30m\u001b[46m RUN \u001b[49m\u001b[39m\u001b[22m \u001b[36mv5.1.2 \u001b[39m\u001b[90m/private/var/folders/x5/jtfpn_053p990ptf4m8bq_9w0000gn/T/groupctl-test-39h56mp5/checkout\u001b[39m\n\n \u001b[32m✓\u001b[39m tests/shared-types.test.ts \u001b[2m(\u001b[22m\u001b[2m1 test\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 2\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m tests/parser/parser.test.ts \u001b[2m(\u001b[22m\u001b[2m6 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 3\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m tests/lexer/lexer.test.ts \u001b[2m(\u001b[22m\u001b[2m3 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 3\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m tests/application/workflow.test.ts \u001b[2m(\u001b[22m\u001b[2m3 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 3\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m tests/converters/conversion.test.ts \u001b[2m(\u001b[22m\u001b[2m6 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[32m 4\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m5 passed\u001b[39m\u001b[22m\u001b[90m (5)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m19 passed\u001b[39m\u001b[22m\u001b[90m (19)\u001b[39m\n\u001b[2m   Start at \u001b[22m 17:03:35\n\u001b[2m   Duration \u001b[22m 139ms\u001b[2m (transform 66%, import 20%, tests 8%, worker 6%)\u001b[22m\n\n",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    },
+    {
+      "argv": [
+        "node",
+        "node_modules/vite/bin/vite.js",
+        "build"
+      ],
+      "exit_code": 0,
+      "stdout": "vite v8.3.8 building client environment for production...\ntransforming...\n✓ 25 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.55 kB │ gzip:  0.34 kB\ndist/assets/index--Z5j43dk.css    2.53 kB │ gzip:  1.13 kB\ndist/assets/index-CZJ_kQV9.js   234.84 kB │ gzip: 73.35 kB\n\n✓ built in 386ms\n",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    }
+  ],
+  "validation_issues": []
+}
