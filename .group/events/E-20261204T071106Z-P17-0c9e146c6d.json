@@ -1,0 +1,18 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T071106Z-P17-0c9e146c6d",
+  "event_type": "finding",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-04T07:11:06.430081Z",
+  "related_events": [
+    "E-20261203T135847Z-P17-ca4cc90ebb"
+  ],
+  "summary": "Resolution recorded: The reported reference-table defect was fixed by C-P22-d02868c068, independently re-tested and reviewed with verdict accept, integrated successfully, and incorporated into canonical main.",
+  "evidence": [
+    "Fix commit 358b504d4f2041ea42cc8aa0b40051f20c331e71; accept review E-20261204T035547Z-P17-238ca62bcd; canonical test E-20261204T070615Z-P17-eb7a6dd0ed."
+  ],
+  "resolves_events": [
+    "E-20261203T135847Z-P17-ca4cc90ebb"
+  ]
+}
