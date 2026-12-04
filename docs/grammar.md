@@ -1,6 +1,6 @@
 # Process Algebra Grammar
 
-> Status: provisional core plus the first confirmed target-specific subset is implemented; the remaining official course grammar is still required.
+> Status: provisional core plus the first explicitly provisional target-specific subset is implemented; the official course grammar and final target semantics are still required.
 
 The initial parser implements only the constructs explicitly demonstrated by the current assignment. This is a replaceable baseline, not a claim that the full course grammar has been recovered.
 

@@ -73,7 +73,9 @@ describe("application workflow", () => {
     expect(ad.output).toContain(
       "System = fork(ref A, ref B) >> join >> ref Done",
     );
-    expect(ad.appliedRules).toContain("parallel.to-ad.fork-join");
+    expect(ad.appliedRules).toContain(
+      "provisional.smd-par.to-ad.fork-join",
+    );
     expect(smd.reparsed).toBe(true);
     expect(ad.reparsed).toBe(true);
   });

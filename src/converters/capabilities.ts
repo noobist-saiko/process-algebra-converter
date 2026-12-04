@@ -36,7 +36,10 @@ function capabilityFor(
     return { supported: false, preserves: false };
   }
   if (construct === "parallel") {
-    return { supported: true, preserves: target !== "AD" };
+    return {
+      supported: true,
+      preserves: !(source === "SMD" && target === "AD"),
+    };
   }
   if (construct === "fork" || construct === "join") {
     if (target === "AD" || (source === "SMD" && target === "SMD")) {

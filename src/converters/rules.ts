@@ -18,13 +18,13 @@ export interface ConversionRule {
  */
 export const CONVERSION_RULES: readonly ConversionRule[] = [
   {
-    id: "parallel.to-ad.fork-join",
-    source: "*",
+    id: "provisional.smd-par.to-ad.fork-join",
+    source: "SMD",
     target: "AD",
     construct: "parallel",
     action: "transform",
     description:
-      "Render parallel completion as an activity fork followed by the default AND join.",
+      "Provisionally render SMD orthogonal parallel completion as an activity fork followed by the default AND join.",
   },
   {
     id: "ad.fork-join.to-smd.orthogonal-completion",
