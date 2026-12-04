@@ -16,18 +16,47 @@ Record each conversion rule using this template:
 
 No rule may silently remove unsupported behavior or claim equivalence without evidence.
 
-## Provisional shared-core matrix
+## Implemented synchronized-parallel rules
 
-The current parser contract only identifies shared core algebra. For each source
-and target profile, the converter preserves interactions, references,
-continuations, sequences, alternatives, and parallel composition structurally.
-The pairwise capability table and registry live in `src/converters/`.
+### PAR-TO-AD-FORK-JOIN
+
+- Source form: any supported form
+- Target form: AD
+- Source construct: `A par B`
+- Preconditions: ordinary parallel completion; no custom join condition
+- IR transformation: render the branches as `fork(A, B) >> join`
+- Behavior-preservation argument: the default activity join is AND synchronization, so the transformed process continues only after all forked branches complete
+- Generated representation: `fork(A, B) >> join`
+- Warnings or limitations: conditional joins and independent continuation are not inferred
+- Test cases: SMD parallel completion to AD fork/join and generated-output reparse
+
+### AD-DEFAULT-FORK-JOIN-TO-SMD
+
+- Source form: AD
+- Target form: SMD
+- Source construct: an adjacent `fork(...) >> join` pair in one continuation chain
+- Preconditions: `join` has the default all-branches condition and immediately follows its fork
+- IR transformation: replace the pair with `par`
+- Behavior-preservation argument: completion of the SMD orthogonal composite state provides the same ordinary AND synchronization
+- Generated representation: `A par B`
+- Warnings or limitations: standalone, non-adjacent, nested-association, and conditional joins remain unsupported
+- Test cases: AD default fork/join to SMD orthogonal completion and unpaired-fork rejection
+
+## Provisional capability matrix
+
+The parser contract now identifies the shared core plus `>>`, `fork(...)`, and
+default `join`. The converter preserves shared interactions, references,
+continuations, sequences, and alternatives structurally, and applies the two
+documented synchronized-parallel transformations. The pairwise capability table
+and registry live in `src/converters/`.
 
 | Source → target | Shared core nodes | Extension nodes |
 | --- | --- | --- |
-| SD → SD / SMD / AD | Preserve and re-parse | Unsupported |
-| SMD → SD / SMD / AD | Preserve and re-parse | Unsupported |
-| AD → SD / SMD / AD | Preserve and re-parse | Unsupported |
+| SD → SD / SMD | Preserve and re-parse | Unsupported |
+| SD / SMD / AD → AD | Preserve shared core; render `par` as default `fork/join` | Other extensions unsupported |
+| SMD → SMD | Preserve shared core and explicit fork/join notation | Other extensions unsupported |
+| AD → SMD | Preserve shared core; lower adjacent default `fork/join` to `par` | Other or ambiguous joins unsupported |
+| AD / SMD → SD | Preserve shared core | Fork/join and other extensions unsupported |
 
 These rules preserve common syntax and do not establish that diagram-specific
 semantics are equivalent. The official grammar and target-specific behavior

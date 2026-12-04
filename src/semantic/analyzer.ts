@@ -23,17 +23,20 @@ function collectReferenceTargets(
   switch (node.kind) {
     case "Interaction":
     case "Continuation":
+    case "Join":
       return;
     case "Reference":
       targets.add(node.target);
       return;
     case "Sequence":
+    case "ContinuationChain":
       for (const element of node.elements) {
         collectReferenceTargets(element, targets);
       }
       return;
     case "Alternative":
     case "Parallel":
+    case "Fork":
       for (const branch of node.branches) {
         collectReferenceTargets(branch, targets);
       }
@@ -250,6 +253,14 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
           ),
           span: node.span,
         };
+      case "ContinuationChain":
+        return {
+          kind: "continuation_chain",
+          elements: node.elements.map((element) =>
+            convertExpression(element, equationName, continuationResolution),
+          ),
+          span: node.span,
+        };
       case "Alternative":
         return {
           kind: "alternative",
@@ -266,6 +277,16 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
           ),
           span: node.span,
         };
+      case "Fork":
+        return {
+          kind: "fork",
+          branches: node.branches.map((branch) =>
+            convertExpression(branch, equationName, continuationResolution),
+          ),
+          span: node.span,
+        };
+      case "Join":
+        return { kind: "join", span: node.span };
       case "Parenthesized":
         // Parentheses are syntax-only wrappers; precedence is restored during generation.
         return convertExpression(

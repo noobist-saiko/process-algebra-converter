@@ -19,12 +19,37 @@ const ALL_CONSTRUCTS: CapabilityConstruct[] = [
   "continuation",
   "reference",
   "sequence",
+  "continuation_chain",
   "alternative",
   "parallel",
+  "fork",
+  "join",
   "extension",
 ];
 
-/** Core algebra has the same syntax in all three provisional profiles. */
+function capabilityFor(
+  source: DiagramType,
+  target: DiagramType,
+  construct: CapabilityConstruct,
+): Capability {
+  if (construct === "extension") {
+    return { supported: false, preserves: false };
+  }
+  if (construct === "parallel") {
+    return { supported: true, preserves: target !== "AD" };
+  }
+  if (construct === "fork" || construct === "join") {
+    if (target === "AD" || (source === "SMD" && target === "SMD")) {
+      return { supported: true, preserves: true };
+    }
+    if (source === "AD" && target === "SMD") {
+      return { supported: true, preserves: false };
+    }
+    return { supported: false, preserves: false };
+  }
+  return { supported: true, preserves: true };
+}
+
 export const CAPABILITY_MATRIX: CapabilityMatrix = Object.fromEntries(
   DIAGRAM_TYPES.map((source) => [
     source,
@@ -34,9 +59,7 @@ export const CAPABILITY_MATRIX: CapabilityMatrix = Object.fromEntries(
         Object.fromEntries(
           ALL_CONSTRUCTS.map((construct) => [
             construct,
-            construct === "extension"
-              ? { supported: false, preserves: false }
-              : { supported: true, preserves: true },
+            capabilityFor(source, target, construct),
           ]),
         ),
       ]),

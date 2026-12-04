@@ -37,6 +37,27 @@ describe("lexer", () => {
     });
   });
 
+  it("recognizes continuation chains and fork/join punctuation", () => {
+    const result = lex("System = fork(ref A, ref B) >> join");
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.tokens.map(({ type, lexeme }) => [type, lexeme])).toEqual([
+      [TOKEN_TYPES.identifier, "System"],
+      [TOKEN_TYPES.equals, "="],
+      [TOKEN_TYPES.fork, "fork"],
+      [TOKEN_TYPES.leftParen, "("],
+      [TOKEN_TYPES.ref, "ref"],
+      [TOKEN_TYPES.identifier, "A"],
+      [TOKEN_TYPES.comma, ","],
+      [TOKEN_TYPES.ref, "ref"],
+      [TOKEN_TYPES.identifier, "B"],
+      [TOKEN_TYPES.rightParen, ")"],
+      [TOKEN_TYPES.continuationChain, ">>"],
+      [TOKEN_TYPES.join, "join"],
+      [TOKEN_TYPES.eof, ""],
+    ]);
+  });
+
   it("treats Object.prototype property names as identifiers", () => {
     const result = lex("constructor = toString . ref __proto__");
 

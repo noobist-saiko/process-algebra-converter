@@ -56,6 +56,38 @@ describe("parser", () => {
     });
   });
 
+  it("parses fork/join inside a continuation chain", () => {
+    const result = parseProgram(
+      "System = fork(ref A, ref B) >> join >> ref Done",
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations[0].expression).toMatchObject({
+      kind: "ContinuationChain",
+      elements: [
+        {
+          kind: "Fork",
+          branches: [
+            { kind: "Reference", target: "A" },
+            { kind: "Reference", target: "B" },
+          ],
+        },
+        { kind: "Join" },
+        { kind: "Reference", target: "Done" },
+      ],
+    });
+  });
+
+  it("reports a fork with fewer than two branches", () => {
+    const result = parseProgram("System = fork(ref A)");
+
+    expect(result.ast).toBeNull();
+    expect(result.diagnostics[0]).toMatchObject({
+      code: "PARSE_EXPECTED_FORK_SEPARATOR",
+      equationName: "System",
+    });
+  });
+
   it("reports a missing operand after an operator", () => {
     const result = parseProgram("A = i1 alt");
 

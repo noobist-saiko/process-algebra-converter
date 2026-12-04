@@ -11,6 +11,8 @@ const KEYWORDS: Readonly<Record<string, TokenType>> = {
   alt: TOKEN_TYPES.alt,
   par: TOKEN_TYPES.par,
   ref: TOKEN_TYPES.ref,
+  fork: TOKEN_TYPES.fork,
+  join: TOKEN_TYPES.join,
 };
 
 function isIdentifierStart(character: string): boolean {
@@ -76,9 +78,18 @@ export function lex(source: string): LexResult {
       continue;
     }
 
+    if (source.startsWith(">>", offset)) {
+      const start = position();
+      offset += 2;
+      column += 2;
+      pushToken(TOKEN_TYPES.continuationChain, ">>", start);
+      continue;
+    }
+
     const punctuation: Partial<Record<string, TokenType>> = {
       "=": TOKEN_TYPES.equals,
       ".": TOKEN_TYPES.dot,
+      ",": TOKEN_TYPES.comma,
       "(": TOKEN_TYPES.leftParen,
       ")": TOKEN_TYPES.rightParen,
     };

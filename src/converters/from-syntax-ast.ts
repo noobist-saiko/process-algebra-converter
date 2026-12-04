@@ -18,10 +18,19 @@ function toProcessNode(node: ExpressionNode): ProcessNode {
       };
     case "Sequence":
       return { kind: "sequence", elements: node.elements.map(toProcessNode) };
+    case "ContinuationChain":
+      return {
+        kind: "continuation_chain",
+        elements: node.elements.map(toProcessNode),
+      };
     case "Alternative":
       return { kind: "alternative", branches: node.branches.map(toProcessNode) };
     case "Parallel":
       return { kind: "parallel", branches: node.branches.map(toProcessNode) };
+    case "Fork":
+      return { kind: "fork", branches: node.branches.map(toProcessNode) };
+    case "Join":
+      return { kind: "join" };
     case "Parenthesized":
       return toProcessNode(node.expression);
   }

@@ -1,13 +1,13 @@
 # Process Algebra Grammar
 
-> Status: provisional core implemented; the official course grammar is still required.
+> Status: provisional core plus the first confirmed target-specific subset is implemented; the remaining official course grammar is still required.
 
 The initial parser implements only the constructs explicitly demonstrated by the current assignment. This is a replaceable baseline, not a claim that the full course grammar has been recovered.
 
 ## Provisional lexical rules
 
 - Identifiers begin with an ASCII letter or underscore and continue with ASCII letters, digits, or underscores.
-- `alt`, `par`, and `ref` are case-sensitive reserved keywords.
+- `alt`, `par`, `ref`, `fork`, and `join` are case-sensitive reserved keywords.
 - `C` is a continuation when it appears as a primary expression.
 - Each equation currently occupies one logical line.
 - Spaces, tabs, and blank lines are ignored outside tokens.
@@ -18,13 +18,16 @@ The initial parser implements only the constructs explicitly demonstrated by the
 ```ebnf
 program       = { newline }, equation, { newline, { newline }, equation }, { newline } ;
 equation      = identifier, "=", expression ;
-expression    = alternative ;
+expression    = continuation-chain ;
+continuation-chain = alternative, { ">>", alternative } ;
 alternative   = parallel, { "alt", parallel } ;
 parallel      = sequence, { "par", sequence } ;
 sequence      = primary, { ".", primary } ;
 primary       = identifier
               | "C"
               | "ref", identifier
+              | "fork", "(", expression, ",", expression, { ",", expression }, ")"
+              | "join"
               | "(", expression, ")" ;
 ```
 
@@ -34,8 +37,9 @@ The provisional precedence, from strongest to weakest, is:
 2. Sequence (`.`)
 3. Parallel (`par`)
 4. Alternative (`alt`)
+5. Continuation chain (`>>`)
 
-All three infix operators are provisionally left-associative and are represented as flat n-ary AST nodes.
+All four infix operators are provisionally left-associative and are represented as flat n-ary AST nodes.
 
 ## Required official decisions
 
@@ -46,7 +50,7 @@ Before extending the parser, the team must obtain and record:
 - Interaction syntax and identifier character set
 - Whether expressions may span multiple lines
 - Comment and separator rules
-- Guards, regions, calls, interrupts, fork/join, and pseudostate syntax
+- Guards, regions, calls, interrupts, conditional joins, and pseudostate syntax
 - SD-, SMD-, and AD-specific constructs
 - Continuation and recursive-reference rules
 - Valid examples and invalid counterexamples

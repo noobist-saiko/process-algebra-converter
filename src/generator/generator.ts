@@ -5,8 +5,11 @@ export type PrintableExpr =
   | { kind: "continuation" }
   | { kind: "reference"; target: string }
   | { kind: "sequence"; elements: readonly PrintableExpr[] }
+  | { kind: "continuation_chain"; elements: readonly PrintableExpr[] }
   | { kind: "alternative"; branches: readonly PrintableExpr[] }
   | { kind: "parallel"; branches: readonly PrintableExpr[] }
+  | { kind: "fork"; branches: readonly PrintableExpr[] }
+  | { kind: "join" }
   | { kind: "extension"; construct: string; sourceForm: DiagramType };
 
 export interface PrintableEquation {
@@ -24,18 +27,21 @@ interface RenderedExpr {
 }
 
 const PRECEDENCE: Record<PrintableExpr["kind"], number> = {
+  continuation_chain: 0,
   alternative: 1,
   parallel: 2,
   sequence: 3,
   interaction: 4,
   continuation: 4,
   reference: 4,
+  fork: 4,
+  join: 4,
   extension: 4,
 };
 
 function renderComposite(
   children: readonly PrintableExpr[],
-  operator: "." | "par" | "alt",
+  operator: "." | ">>" | "par" | "alt",
   precedence: number,
 ): RenderedExpr {
   if (children.length === 0) {
@@ -67,10 +73,23 @@ function renderExpr(expr: PrintableExpr): RenderedExpr {
       return { text: `ref ${expr.target}`, precedence: PRECEDENCE.reference };
     case "sequence":
       return renderComposite(expr.elements, ".", PRECEDENCE.sequence);
+    case "continuation_chain":
+      return renderComposite(
+        expr.elements,
+        ">>",
+        PRECEDENCE.continuation_chain,
+      );
     case "parallel":
       return renderComposite(expr.branches, "par", PRECEDENCE.parallel);
     case "alternative":
       return renderComposite(expr.branches, "alt", PRECEDENCE.alternative);
+    case "fork":
+      return {
+        text: `fork(${expr.branches.map((branch) => renderExpr(branch).text).join(", ")})`,
+        precedence: PRECEDENCE.fork,
+      };
+    case "join":
+      return { text: "join", precedence: PRECEDENCE.join };
     case "extension":
       throw new Error(
         `Cannot generate plain core syntax for ${expr.sourceForm} extension construct '${expr.construct}'.`,

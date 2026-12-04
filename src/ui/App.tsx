@@ -3,8 +3,10 @@ import { analyzeSource, convertSource } from "../application/workflow";
 import type { AnalysisResult, ConversionResult } from "../application/result-types";
 import { DIAGRAM_TYPES, type DiagramType } from "../shared/types";
 
-const EXAMPLE_INPUT = `System = i1 . ref A
-A = (i2 . C) alt (i3 . C)`;
+const EXAMPLE_INPUT = `System = (ref A par ref B) >> ref Done
+A = i1 >> C
+B = i2 >> C
+Done = i3`;
 
 function analysisLabel(result: AnalysisResult | null): string {
   if (!result) return "Ready. Enter equations or import a text file.";
@@ -28,7 +30,7 @@ function conversionLabel(result: ConversionResult | null): string {
 }
 
 export default function App() {
-  const [sourceType, setSourceType] = useState<DiagramType>("SD");
+  const [sourceType, setSourceType] = useState<DiagramType>("SMD");
   const [input, setInput] = useState(EXAMPLE_INPUT);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [conversion, setConversion] = useState<ConversionResult | null>(null);
@@ -78,8 +80,8 @@ export default function App() {
         <p className="eyebrow">Process Algebra Tooling</p>
         <h1>Parser and Converter</h1>
         <p>
-          Validate process algebra equations and convert their shared structure
-          among sequence, state-machine, and activity-diagram forms.
+          Validate process algebra equations and apply target-specific
+          sequence, state-machine, and activity-diagram transformations.
         </p>
       </header>
 

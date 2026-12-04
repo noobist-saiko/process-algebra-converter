@@ -37,6 +37,11 @@ export interface SequenceNode extends AstNodeBase {
   elements: ExpressionNode[];
 }
 
+export interface ContinuationChainNode extends AstNodeBase {
+  kind: "ContinuationChain";
+  elements: ExpressionNode[];
+}
+
 export interface AlternativeNode extends AstNodeBase {
   kind: "Alternative";
   branches: ExpressionNode[];
@@ -45,6 +50,15 @@ export interface AlternativeNode extends AstNodeBase {
 export interface ParallelNode extends AstNodeBase {
   kind: "Parallel";
   branches: ExpressionNode[];
+}
+
+export interface ForkNode extends AstNodeBase {
+  kind: "Fork";
+  branches: ExpressionNode[];
+}
+
+export interface JoinNode extends AstNodeBase {
+  kind: "Join";
 }
 
 export interface ParenthesizedNode extends AstNodeBase {
@@ -57,7 +71,10 @@ export type ExpressionNode =
   | ContinuationNode
   | ReferenceNode
   | SequenceNode
+  | ContinuationChainNode
   | AlternativeNode
   | ParallelNode
+  | ForkNode
+  | JoinNode
   | ParenthesizedNode;
 

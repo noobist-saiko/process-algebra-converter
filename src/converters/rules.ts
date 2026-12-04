@@ -6,22 +6,58 @@ export interface ConversionRule {
   source: DiagramType | "*";
   target: DiagramType | "*";
   construct: CapabilityConstruct;
-  action: "preserve" | "unsupported";
+  action: "preserve" | "transform" | "unsupported";
   description: string;
 }
 
 /**
- * Structural rule registry. The provisional parser defines only shared core
- * algebra, so those nodes are preserved. Diagram-specific extension nodes
- * remain unsupported until the official grammar and equivalence rules exist.
+ * Structural rule registry. Shared nodes are preserved except where a
+ * documented target-specific rule rewrites synchronized parallel behavior.
+ * All other extension nodes remain unsupported until their grammar and
+ * equivalence rules are settled.
  */
 export const CONVERSION_RULES: readonly ConversionRule[] = [
+  {
+    id: "parallel.to-ad.fork-join",
+    source: "*",
+    target: "AD",
+    construct: "parallel",
+    action: "transform",
+    description:
+      "Render parallel completion as an activity fork followed by the default AND join.",
+  },
+  {
+    id: "ad.fork-join.to-smd.orthogonal-completion",
+    source: "AD",
+    target: "SMD",
+    construct: "fork",
+    action: "transform",
+    description:
+      "Lower an adjacent default fork/join pair to orthogonal state regions whose composite completion provides AND synchronization.",
+  },
+  ...(["fork", "join"] as const).map((construct) => ({
+    id: `${construct}.to-ad.preserve`,
+    source: "*" as const,
+    target: "AD" as const,
+    construct,
+    action: "preserve" as const,
+    description: `Preserve the activity-compatible ${construct} construct.`,
+  })),
+  ...(["fork", "join"] as const).map((construct) => ({
+    id: `smd.${construct}.preserve`,
+    source: "SMD" as const,
+    target: "SMD" as const,
+    construct,
+    action: "preserve" as const,
+    description: `Preserve the explicitly requested SMD ${construct} structure.`,
+  })),
   ...(
     [
       "interaction",
       "continuation",
       "reference",
       "sequence",
+      "continuation_chain",
       "alternative",
       "parallel",
     ] as const
@@ -32,6 +68,14 @@ export const CONVERSION_RULES: readonly ConversionRule[] = [
     construct,
     action: "preserve" as const,
     description: `Preserve the shared ${construct} structure.`,
+  })),
+  ...(["fork", "join"] as const).map((construct) => ({
+    id: `${construct}.unsupported`,
+    source: "*" as const,
+    target: "*" as const,
+    construct,
+    action: "unsupported" as const,
+    description: `No behavior-preserving ${construct} rule is available for this source/target context.`,
   })),
   {
     id: "extension.unsupported",

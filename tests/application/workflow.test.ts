@@ -59,4 +59,36 @@ describe("application workflow", () => {
       "CONVERSION_UNRESOLVED_REFERENCE",
     ]);
   });
+
+  it("uses target-specific synchronized-parallel rules in the real workflow", () => {
+    const source =
+      "System = (ref A par ref B) >> ref Done\nA = i1 >> C\nB = i2 >> C\nDone = i3";
+
+    const smd = convertSource(source, "SMD", "SMD");
+    const ad = convertSource(source, "SMD", "AD");
+
+    expect(smd.status).toBe("success");
+    expect(ad.status).toBe("success");
+    expect(smd.output).toContain("System = ref A par ref B >> ref Done");
+    expect(ad.output).toContain(
+      "System = fork(ref A, ref B) >> join >> ref Done",
+    );
+    expect(ad.appliedRules).toContain("parallel.to-ad.fork-join");
+    expect(smd.reparsed).toBe(true);
+    expect(ad.reparsed).toBe(true);
+  });
+
+  it("lowers the supported AD default fork/join pattern through the real workflow", () => {
+    const source =
+      "System = fork(ref A, ref B) >> join >> ref Done\nA = i1 >> C\nB = i2 >> C\nDone = i3";
+
+    const smd = convertSource(source, "AD", "SMD");
+
+    expect(smd.status).toBe("success");
+    expect(smd.output).toContain("System = ref A par ref B >> ref Done");
+    expect(smd.appliedRules).toContain(
+      "ad.fork-join.to-smd.orthogonal-completion",
+    );
+    expect(smd.reparsed).toBe(true);
+  });
 });

@@ -1,8 +1,10 @@
 import type { Diagnostic, SourceSpan } from "../shared/types";
 import type {
   AlternativeNode,
+  ContinuationChainNode,
   EquationNode,
   ExpressionNode,
+  ForkNode,
   ParallelNode,
   ParenthesizedNode,
   ProgramNode,
@@ -110,7 +112,7 @@ class Parser {
       return null;
     }
 
-    const expression = this.parseAlternative();
+    const expression = this.parseContinuationChain();
     if (!expression) {
       this.synchronizeToNextLine();
       return null;
@@ -123,6 +125,31 @@ class Parser {
       expression,
       span: mergeSpans(nameToken.span, expression.span),
     };
+  }
+
+  private parseContinuationChain(): ExpressionNode | null {
+    const first = this.parseAlternative();
+    if (!first) return null;
+
+    const elements: ExpressionNode[] = [first];
+    while (this.match(TOKEN_TYPES.continuationChain)) {
+      const operator = this.previous();
+      if (!this.canStartPrimary(this.peek().type)) {
+        this.reportMissingOperand(operator);
+        break;
+      }
+      const right = this.parseAlternative();
+      if (!right) break;
+      elements.push(right);
+    }
+
+    if (elements.length === 1) return first;
+    const node: ContinuationChainNode = {
+      kind: "ContinuationChain",
+      elements,
+      span: mergeSpans(first.span, elements[elements.length - 1].span),
+    };
+    return node;
   }
 
   private parseAlternative(): ExpressionNode | null {
@@ -233,6 +260,77 @@ class Parser {
       return node;
     }
 
+    if (this.match(TOKEN_TYPES.fork)) {
+      const forkToken = this.previous();
+      if (!this.match(TOKEN_TYPES.leftParen)) {
+        this.report(
+          "PARSE_EXPECTED_LEFT_PAREN",
+          "Expected '(' after 'fork'.",
+          this.peek(),
+        );
+        return null;
+      }
+
+      const branches: ExpressionNode[] = [];
+      if (!this.canStartPrimary(this.peek().type)) {
+        this.report(
+          "PARSE_EXPECTED_FORK_BRANCH",
+          "Expected a process expression as the first fork branch.",
+          this.peek(),
+        );
+        return null;
+      }
+
+      const firstBranch = this.parseContinuationChain();
+      if (!firstBranch) return null;
+      branches.push(firstBranch);
+
+      if (!this.match(TOKEN_TYPES.comma)) {
+        this.report(
+          "PARSE_EXPECTED_FORK_SEPARATOR",
+          "A fork requires at least two branches separated by ','.",
+          this.peek(),
+        );
+        return null;
+      }
+
+      do {
+        if (!this.canStartPrimary(this.peek().type)) {
+          this.report(
+            "PARSE_EXPECTED_FORK_BRANCH",
+            "Expected a process expression after ','.",
+            this.peek(),
+          );
+          return null;
+        }
+        const branch = this.parseContinuationChain();
+        if (!branch) return null;
+        branches.push(branch);
+      } while (this.match(TOKEN_TYPES.comma));
+
+      let endSpan = branches[branches.length - 1].span;
+      if (this.match(TOKEN_TYPES.rightParen)) {
+        endSpan = this.previous().span;
+      } else {
+        this.report(
+          "PARSE_EXPECTED_RIGHT_PAREN",
+          "Expected ')' to close the fork branch list.",
+          this.peek(),
+        );
+      }
+
+      const node: ForkNode = {
+        kind: "Fork",
+        branches,
+        span: mergeSpans(forkToken.span, endSpan),
+      };
+      return node;
+    }
+
+    if (this.match(TOKEN_TYPES.join)) {
+      return { kind: "Join", span: this.previous().span };
+    }
+
     if (this.match(TOKEN_TYPES.leftParen)) {
       const leftParen = this.previous();
       if (!this.canStartPrimary(this.peek().type)) {
@@ -244,7 +342,7 @@ class Parser {
         return null;
       }
 
-      const expression = this.parseAlternative();
+      const expression = this.parseContinuationChain();
       if (!expression) return null;
 
       let endSpan = expression.span;
@@ -268,7 +366,7 @@ class Parser {
 
     this.report(
       "PARSE_EXPECTED_EXPRESSION",
-      `Expected an interaction, reference, continuation, or parenthesized expression, but found ${this.describe(this.peek())}.`,
+      `Expected an interaction, reference, continuation, fork, join, or parenthesized expression, but found ${this.describe(this.peek())}.`,
       this.peek(),
     );
     return null;
@@ -277,7 +375,7 @@ class Parser {
   private reportMissingOperand(operator: Token): void {
     this.report(
       "PARSE_MISSING_OPERAND",
-      `An operand is missing after '${operator.lexeme}'. Expected an interaction, reference, continuation, or parenthesized expression.`,
+      `An operand is missing after '${operator.lexeme}'. Expected an interaction, reference, continuation, fork, join, or parenthesized expression.`,
       this.peek(),
     );
   }
@@ -298,6 +396,8 @@ class Parser {
     return (
       type === TOKEN_TYPES.identifier ||
       type === TOKEN_TYPES.ref ||
+      type === TOKEN_TYPES.fork ||
+      type === TOKEN_TYPES.join ||
       type === TOKEN_TYPES.leftParen
     );
   }
