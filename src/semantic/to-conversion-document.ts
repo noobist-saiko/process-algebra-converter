@@ -1,0 +1,67 @@
+import type {
+  ConversionDocument,
+  ProcessNode,
+} from "../converters/conversion-model";
+import type { ProgramNode } from "../language/ast";
+import { analyzeProgram } from "./analyzer";
+import type { SemanticExpr, SemanticProgram } from "./ir";
+
+function toProcessNode(expr: SemanticExpr): ProcessNode {
+  switch (expr.kind) {
+    case "interaction":
+      return { kind: "interaction", name: expr.name };
+    case "continuation":
+      return { kind: "continuation", resolution: expr.resolution };
+    case "reference":
+      return {
+        kind: "reference",
+        target: expr.target,
+        resolution: expr.resolution,
+      };
+    case "sequence":
+      return {
+        kind: "sequence",
+        elements: expr.elements.map(toProcessNode),
+      };
+    case "alternative":
+      return {
+        kind: "alternative",
+        branches: expr.branches.map(toProcessNode),
+      };
+    case "parallel":
+      return {
+        kind: "parallel",
+        branches: expr.branches.map(toProcessNode),
+      };
+    case "extension":
+      return {
+        kind: "extension",
+        construct: expr.construct,
+        sourceForm: expr.sourceForm,
+        ...(expr.payload !== undefined ? { payload: expr.payload } : {}),
+      };
+  }
+}
+
+/**
+ * Adapts Member B's Common Semantic IR into Member C's converter contract.
+ */
+export function toConversionDocument(
+  semantic: SemanticProgram,
+): ConversionDocument {
+  return {
+    completeness: semantic.completeness,
+    equations: semantic.equations.map((equation) => ({
+      name: equation.name,
+      expression: toProcessNode(equation.expression),
+    })),
+    diagnostics: semantic.diagnostics,
+  };
+}
+
+/**
+ * Drop-in `ConversionDocumentProvider` for `convertSource` in `src/application/workflow.ts`.
+ */
+export function provideConversionDocument(ast: ProgramNode): ConversionDocument {
+  return toConversionDocument(analyzeProgram(ast));
+}

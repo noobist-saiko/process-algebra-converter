@@ -1,19 +1,73 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { analyzeSource, convertSource } from "../application/workflow";
+import type { AnalysisResult, ConversionResult } from "../application/result-types";
 import { DIAGRAM_TYPES, type DiagramType } from "../shared/types";
 
 const EXAMPLE_INPUT = `System = i1 . ref A
 A = (i2 . C) alt (i3 . C)`;
 
+function analysisLabel(result: AnalysisResult | null): string {
+  if (!result) return "Ready. Enter equations or import a text file.";
+  if (!result.syntaxValid) return "Syntax errors found.";
+  return "Syntax is valid. Semantic completeness has not been checked.";
+}
+
+function conversionLabel(result: ConversionResult | null): string {
+  if (!result) return "Choose a target form to convert the current equations.";
+  if (result.status === "syntax_error") {
+    return "Conversion stopped because the input has syntax errors.";
+  }
+  if (result.status === "unsupported") {
+    return "Conversion stopped because the input has errors or an unsupported construct.";
+  }
+  return result.reparsed
+    ? `Output generated and parsed again for ${result.target}.`
+    : "Output was not generated because target validation failed.";
+}
+
 export default function App() {
   const [sourceType, setSourceType] = useState<DiagramType>("SD");
   const [input, setInput] = useState(EXAMPLE_INPUT);
-  const [message, setMessage] = useState(
-    "Parser, validator, and converters are not connected yet.",
-  );
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [conversion, setConversion] = useState<ConversionResult | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const showPendingMessage = (action: string) => {
-    setMessage(`${action} is waiting for its assigned implementation.`);
+  const updateInput = (value: string) => {
+    setInput(value);
+    setAnalysis(null);
+    setConversion(null);
+    setFileError(null);
   };
+
+  const importFile = async (file?: File) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setInput(text);
+      setFileName(file.name);
+      setFileError(null);
+      setAnalysis(null);
+      setConversion(null);
+    } catch {
+      setFileError(`Could not read ${file.name}. Choose a UTF-8 text file and try again.`);
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const checkSyntax = () => {
+    setAnalysis(analyzeSource(input));
+    setConversion(null);
+  };
+
+  const runConversion = (target: DiagramType) => {
+    const result = convertSource(input, sourceType, target);
+    setAnalysis(analyzeSource(input));
+    setConversion(result);
+  };
+
+  const diagnostics = conversion?.diagnostics ?? analysis?.diagnostics ?? [];
 
   return (
     <main className="page-shell">
@@ -21,8 +75,8 @@ export default function App() {
         <p className="eyebrow">Process Algebra Tooling</p>
         <h1>Parser and Converter</h1>
         <p>
-          Validate process algebra equations and convert them between sequence,
-          state-machine, and activity-diagram forms.
+          Validate process algebra equations and convert their shared structure
+          among sequence, state-machine, and activity-diagram forms.
         </p>
       </header>
 
@@ -32,9 +86,10 @@ export default function App() {
             Source form
             <select
               value={sourceType}
-              onChange={(event) =>
-                setSourceType(event.target.value as DiagramType)
-              }
+              onChange={(event) => {
+                setSourceType(event.target.value as DiagramType);
+                setConversion(null);
+              }}
             >
               {DIAGRAM_TYPES.map((type) => (
                 <option key={type} value={type}>
@@ -43,13 +98,27 @@ export default function App() {
               ))}
             </select>
           </label>
-          <button type="button" onClick={() => showPendingMessage("File import")}>
+          <button type="button" onClick={() => fileInputRef.current?.click()}>
             Import text file
           </button>
-          <button type="button" onClick={() => showPendingMessage("Syntax check")}>
+          <input
+            ref={fileInputRef}
+            className="visually-hidden"
+            type="file"
+            accept=".txt,text/plain"
+            aria-label="Choose a process algebra text file"
+            onChange={(event) => void importFile(event.target.files?.[0])}
+          />
+          <button type="button" onClick={checkSyntax}>
             Check syntax
           </button>
         </div>
+        {fileName && <p className="file-note">Imported: {fileName}</p>}
+        {fileError && (
+          <p className="notice notice-error" role="alert">
+            {fileError}
+          </p>
+        )}
 
         <label className="editor-label" htmlFor="equation-input">
           Input equations
@@ -57,35 +126,65 @@ export default function App() {
         <textarea
           id="equation-input"
           value={input}
-          onChange={(event) => setInput(event.target.value)}
+          onChange={(event) => updateInput(event.target.value)}
           spellCheck={false}
+          aria-describedby="analysis-status"
         />
 
-        <div className="status" role="status">
-          <strong>Status:</strong> {message}
+        <div className="status" id="analysis-status" role="status" aria-live="polite">
+          <strong>Syntax:</strong> {analysisLabel(analysis)}
         </div>
 
         <div className="conversion-actions" aria-label="Conversion targets">
           {DIAGRAM_TYPES.map((target) => (
-            <button
-              key={target}
-              type="button"
-              onClick={() => showPendingMessage(`Conversion to ${target}`)}
-            >
+            <button key={target} type="button" onClick={() => runConversion(target)}>
               Convert to {target}
             </button>
           ))}
         </div>
+
+        <div className="status conversion-status" role="status" aria-live="polite">
+          <strong>Conversion:</strong> {conversionLabel(conversion)}
+        </div>
+        {conversion?.appliedRules.length ? (
+          <p className="rule-note">
+            Rules applied: {conversion.appliedRules.join(", ")}
+          </p>
+        ) : null}
 
         <label className="editor-label" htmlFor="conversion-output">
           Converted equations
         </label>
         <textarea
           id="conversion-output"
-          value=""
+          value={conversion?.output ?? ""}
           readOnly
-          placeholder="Validated conversion output will appear here."
+          spellCheck={false}
+          placeholder="Output appears only when every construct has a supported rule and reparsing succeeds."
         />
+
+        {diagnostics.length > 0 && (
+          <section className="diagnostics" aria-label="Diagnostics">
+            <h2>Diagnostics</h2>
+            <ul>
+              {diagnostics.map((diagnostic, index) => (
+                <li
+                  className={`diagnostic diagnostic-${diagnostic.severity}`}
+                  key={`${diagnostic.code}-${diagnostic.equationName ?? ""}-${index}`}
+                >
+                  <strong>{diagnostic.code}</strong>
+                  {diagnostic.equationName && <span> · {diagnostic.equationName}</span>}
+                  <p>{diagnostic.message}</p>
+                  {diagnostic.span && (
+                    <small>
+                      Line {diagnostic.span.start.line}, column {diagnostic.span.start.column}
+                    </small>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </section>
     </main>
   );

@@ -1,0 +1,234 @@
+import { describe, expect, it } from "vitest";
+import { convertSource } from "../../src/application/workflow";
+import { SEMANTIC_DIAGNOSTIC_CODES } from "../../src/diagnostics";
+import type { ProgramNode } from "../../src/language/ast";
+import { parseProgram } from "../../src/language/parser";
+import {
+  analyzeProgram,
+  provideConversionDocument,
+  toConversionDocument,
+} from "../../src/semantic";
+
+function mustParse(source: string) {
+  const parsed = parseProgram(source);
+  expect(parsed.diagnostics).toEqual([]);
+  expect(parsed.ast).not.toBeNull();
+  return parsed.ast!;
+}
+
+describe("semantic analyzer", () => {
+  it("marks a valid single equation as valid_complete", () => {
+    const result = analyzeProgram(mustParse("System = i1 . i2"));
+
+    expect(result.status).toBe("valid_complete");
+    expect(result.completeness).toBe("complete");
+    expect(result.entryEquation).toBe("System");
+    expect(result.diagnostics).toEqual([]);
+    expect(result.referenceTable.unresolvedTargets).toEqual([]);
+  });
+
+  it("resolves multiple referenced equations and continuation in referenced sub-equations", () => {
+    const result = analyzeProgram(
+      mustParse("System = i1 . ref A\nA = (i2 . C) alt (i3 . C)"),
+    );
+
+    expect(result.status).toBe("valid_complete");
+    expect(result.completeness).toBe("complete");
+    expect(result.diagnostics).toEqual([]);
+    expect(result.referenceTable.references).toMatchObject([
+      { target: "A", fromEquation: "System", defined: true },
+    ]);
+
+    const subEquation = result.referenceTable.definitions["A"];
+    expect(subEquation.expression).toMatchObject({
+      kind: "alternative",
+      branches: [
+        {
+          kind: "sequence",
+          elements: [
+            { kind: "interaction", name: "i2" },
+            { kind: "continuation", resolution: "resolved" },
+          ],
+        },
+        {
+          kind: "sequence",
+          elements: [
+            { kind: "interaction", name: "i3" },
+            { kind: "continuation", resolution: "resolved" },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("reports an undefined reference as a completeness warning", () => {
+    const result = analyzeProgram(mustParse("System = i1 . ref Missing"));
+
+    expect(result.status).toBe("valid_incomplete");
+    expect(result.completeness).toBe("incomplete");
+    expect(result.referenceTable.unresolvedTargets).toEqual(["Missing"]);
+    expect(result.referenceTable.references).toMatchObject([
+      { target: "Missing", fromEquation: "System", defined: false },
+    ]);
+    expect(result.diagnostics).toHaveLength(1);
+    expect(result.diagnostics[0]).toMatchObject({
+      code: SEMANTIC_DIAGNOSTIC_CODES.undefinedReference,
+      severity: "warning",
+      equationName: "System",
+      span: { start: { line: 1, column: 19 } },
+    });
+  });
+
+  it("reports top-level and unreferenced continuations as unresolved", () => {
+    const topLevel = analyzeProgram(mustParse("System = i1 . C"));
+    expect(topLevel.status).toBe("valid_incomplete");
+    expect(topLevel.diagnostics[0]).toMatchObject({
+      code: SEMANTIC_DIAGNOSTIC_CODES.unresolvedContinuation,
+      severity: "warning",
+      equationName: "System",
+    });
+
+    const unreferenced = analyzeProgram(mustParse("System = i1\nUnused = i2 . C"));
+    expect(unreferenced.status).toBe("valid_incomplete");
+    expect(unreferenced.diagnostics[0]).toMatchObject({
+      code: SEMANTIC_DIAGNOSTIC_CODES.unresolvedContinuation,
+      severity: "warning",
+      equationName: "Unused",
+    });
+  });
+
+  it("handles direct and mutual recursive references safely", () => {
+    const direct = analyzeProgram(mustParse("System = i1 . ref System"));
+    expect(direct.status).toBe("valid_complete");
+    expect(direct.recursion.recursiveEquations).toEqual(["System"]);
+    expect(direct.recursion.cycles).toEqual([["System", "System"]]);
+    expect(direct.diagnostics).toMatchObject([
+      {
+        code: SEMANTIC_DIAGNOSTIC_CODES.recursiveReference,
+        severity: "information",
+      },
+    ]);
+
+    const mutual = analyzeProgram(
+      mustParse("System = ref A\nA = i1 . ref B\nB = i2 . ref A"),
+    );
+    expect(mutual.status).toBe("valid_complete");
+    expect(mutual.recursion.recursiveEquations).toEqual(["A", "B"]);
+    expect(mutual.recursion.cycles).toEqual([["A", "B", "A"]]);
+  });
+
+  it("reports duplicate equation definitions as semantic errors", () => {
+    const result = analyzeProgram(mustParse("A = i1\nA = i2"));
+
+    expect(result.status).toBe("valid_incomplete");
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: SEMANTIC_DIAGNOSTIC_CODES.duplicateEquation,
+        severity: "error",
+        equationName: "A",
+        span: { start: { line: 2, column: 1 } },
+      },
+    ]);
+  });
+
+  it("stores Object.prototype-colliding equation names safely in the reference table", () => {
+    const dummySpan = {
+      start: { line: 1, column: 1, offset: 0 },
+      end: { line: 1, column: 2, offset: 1 },
+    };
+    const program: ProgramNode = {
+      kind: "Program",
+      span: dummySpan,
+      equations: [
+        {
+          kind: "Equation",
+          name: "System",
+          nameSpan: dummySpan,
+          span: dummySpan,
+          expression: {
+            kind: "Sequence",
+            span: dummySpan,
+            elements: [
+              {
+                kind: "Reference",
+                target: "constructor",
+                targetSpan: dummySpan,
+                span: dummySpan,
+              },
+              {
+                kind: "Reference",
+                target: "toString",
+                targetSpan: dummySpan,
+                span: dummySpan,
+              },
+              {
+                kind: "Reference",
+                target: "__proto__",
+                targetSpan: dummySpan,
+                span: dummySpan,
+              },
+            ],
+          },
+        },
+        ...(["constructor", "toString", "__proto__"] as const).map((name) => ({
+          kind: "Equation" as const,
+          name,
+          nameSpan: dummySpan,
+          span: dummySpan,
+          expression: {
+            kind: "Sequence" as const,
+            span: dummySpan,
+            elements: [
+              { kind: "Interaction" as const, name: "i1", span: dummySpan },
+              { kind: "Continuation" as const, span: dummySpan },
+            ],
+          },
+        })),
+      ],
+    };
+
+    const result = analyzeProgram(program);
+
+    expect(result.status).toBe("valid_complete");
+    expect(result.diagnostics).toEqual([]);
+    for (const name of ["System", "constructor", "toString", "__proto__"]) {
+      expect(Object.hasOwn(result.referenceTable.definitions, name)).toBe(true);
+      expect(result.referenceTable.definitions[name]?.name).toBe(name);
+    }
+    expect("valueOf" in result.referenceTable.definitions).toBe(false);
+  });
+
+  it("adapts Semantic IR to Member C's ConversionDocument contract", () => {
+    const completeDoc = toConversionDocument(
+      analyzeProgram(mustParse("System = i1 . ref A\nA = i2 . C")),
+    );
+    expect(completeDoc.completeness).toBe("complete");
+    expect(completeDoc.diagnostics).toEqual([]);
+
+    const completeConversion = convertSource(
+      "System = i1 . ref A\nA = i2 . C",
+      "SD",
+      "AD",
+      provideConversionDocument,
+    );
+    expect(completeConversion.status).toBe("success");
+    expect(completeConversion.output).toBe("System = i1 . ref A\nA = i2 . C");
+    expect(completeConversion.reparsed).toBe(true);
+
+    const incompleteConversion = convertSource(
+      "System = ref Missing . C",
+      "AD",
+      "SMD",
+      provideConversionDocument,
+    );
+    expect(incompleteConversion.status).toBe("success_with_warnings");
+    expect(incompleteConversion.output).toBe("System = ref Missing . C");
+    expect(incompleteConversion.reparsed).toBe(true);
+    expect(incompleteConversion.diagnostics.map(({ code }) => code)).toContain(
+      "CONVERSION_UNRESOLVED_REFERENCE",
+    );
+    expect(incompleteConversion.diagnostics.map(({ code }) => code)).toContain(
+      "CONVERSION_UNRESOLVED_CONTINUATION",
+    );
+  });
+});
