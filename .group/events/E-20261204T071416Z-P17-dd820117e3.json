@@ -1,0 +1,25 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T071416Z-P17-dd820117e3",
+  "event_type": "final_candidate",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-04T07:14:16.441281Z",
+  "related_events": [
+    "E-20261204T071349Z-P17-3c01aa39a3"
+  ],
+  "canonical_commit": "ff266a131e06decbdccda5710ea5dcdd6c25b4b7",
+  "candidate_report_path": ".group/final/candidate.md",
+  "test_evidence": [
+    "E-20261204T071349Z-P17-3c01aa39a3"
+  ],
+  "known_issues": [
+    "The official course grammar has not been provided; identifier rules, line boundaries, precedence, continuation semantics, and advanced constructs remain explicitly provisional.",
+    "Diagram-specific AD, SMD, and SD extension constructs and equivalence transformations are not implemented; unsupported extensions are reported explicitly rather than converted.",
+    "The React browser UI is built successfully and its application workflow is unit-tested, but no browser-level end-to-end UI automation or recorded manual UI evidence is included."
+  ],
+  "report_sha256": "2e340c46003fd8264475498d7e6d5666b4eb168bcfac2afd1360d0c7a0ec4445",
+  "dispositions": {},
+  "human_evidence": [],
+  "evidence_mode": "real"
+}
