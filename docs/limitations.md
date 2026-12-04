@@ -6,8 +6,12 @@ Record unsupported constructs and incomplete semantic transformations here. The 
 
 ## Current converter limitations
 
-- Only the provisional shared core syntax is converted. SD-, SMD-, and
-  AD-specific extension nodes are reported as unsupported and stop conversion.
+- The first target-specific subset is explicitly provisional: `>>`, default
+  `fork/join`, SMD orthogonal-completion `par` to AD default fork/join, and
+  adjacent AD default fork/join to SMD orthogonal completion. SD→AD and AD→AD
+  preserve `par`; no source-wide equivalence is claimed. Conditional joins,
+  ambiguous/non-adjacent join association, and all other SD/SMD/AD extensions
+  remain unsupported.
 - Semantic completeness and reference resolution are connected through Member
   B's `provideConversionDocument`. The syntax-only adapter remains available for
   isolated converter use and marks those states as unknown; the application

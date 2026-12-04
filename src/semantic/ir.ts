@@ -20,8 +20,11 @@ export type SemanticExpr =
       span?: SourceSpan;
     }
   | { kind: "sequence"; elements: SemanticExpr[]; span?: SourceSpan }
+  | { kind: "continuation_chain"; elements: SemanticExpr[]; span?: SourceSpan }
   | { kind: "alternative"; branches: SemanticExpr[]; span?: SourceSpan }
   | { kind: "parallel"; branches: SemanticExpr[]; span?: SourceSpan }
+  | { kind: "fork"; branches: SemanticExpr[]; span?: SourceSpan }
+  | { kind: "join"; span?: SourceSpan }
   | {
       kind: "extension";
       construct: string;

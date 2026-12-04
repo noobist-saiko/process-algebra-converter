@@ -18,8 +18,11 @@ export type ProcessNode =
       resolution: ReferenceResolution;
     }
   | { kind: "sequence"; elements: ProcessNode[] }
+  | { kind: "continuation_chain"; elements: ProcessNode[] }
   | { kind: "alternative"; branches: ProcessNode[] }
   | { kind: "parallel"; branches: ProcessNode[] }
+  | { kind: "fork"; branches: ProcessNode[] }
+  | { kind: "join" }
   | {
       /**
        * Extension point for constructs that need a target-specific rule.

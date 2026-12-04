@@ -23,6 +23,11 @@ function toProcessNode(expr: SemanticExpr): ProcessNode {
         kind: "sequence",
         elements: expr.elements.map(toProcessNode),
       };
+    case "continuation_chain":
+      return {
+        kind: "continuation_chain",
+        elements: expr.elements.map(toProcessNode),
+      };
     case "alternative":
       return {
         kind: "alternative",
@@ -33,6 +38,13 @@ function toProcessNode(expr: SemanticExpr): ProcessNode {
         kind: "parallel",
         branches: expr.branches.map(toProcessNode),
       };
+    case "fork":
+      return {
+        kind: "fork",
+        branches: expr.branches.map(toProcessNode),
+      };
+    case "join":
+      return { kind: "join" };
     case "extension":
       return {
         kind: "extension",

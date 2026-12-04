@@ -25,6 +25,14 @@ describe("equation generator", () => {
       ["System = (i1 par i2) . i3", "System = (i1 par i2) . i3"],
       ["System = (i1 alt i2) par i3", "System = (i1 alt i2) par i3"],
       ["System = ((i1 . i2)) par i3", "System = i1 . i2 par i3"],
+      [
+        "System = (ref A par ref B) >> ref Done",
+        "System = ref A par ref B >> ref Done",
+      ],
+      [
+        "System = fork(ref A, ref B) >> join >> ref Done",
+        "System = fork(ref A, ref B) >> join >> ref Done",
+      ],
     ];
 
     for (const [input, expected] of cases) {

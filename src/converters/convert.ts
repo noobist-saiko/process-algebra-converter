@@ -15,12 +15,15 @@ interface RenderedNode {
 }
 
 const PRECEDENCE: Record<ProcessNode["kind"], number> = {
+  continuation_chain: 0,
   alternative: 1,
   parallel: 2,
   sequence: 3,
   interaction: 4,
   continuation: 4,
   reference: 4,
+  fork: 4,
+  join: 4,
   extension: 4,
 };
 
@@ -109,6 +112,41 @@ function renderNode(
       return { text: `ref ${node.target}`, precedence: PRECEDENCE.reference };
     case "extension":
       return null;
+    case "continuation_chain": {
+      const elements: ProcessNode[] = [];
+      for (let index = 0; index < node.elements.length; index += 1) {
+        const element = node.elements[index];
+        const next = node.elements[index + 1];
+        if (
+          options.source === "AD" &&
+          options.target === "SMD" &&
+          element.kind === "fork" &&
+          next?.kind === "join"
+        ) {
+          const transformRule = findConversionRule(
+            options.source,
+            options.target,
+            "fork",
+          );
+          if (transformRule?.action === "transform") {
+            appliedRules.add(transformRule.id);
+          }
+          elements.push({ kind: "parallel", branches: element.branches });
+          index += 1;
+          continue;
+        }
+        elements.push(element);
+      }
+      return renderComposite(
+        elements,
+        ">>",
+        PRECEDENCE.continuation_chain,
+        options,
+        equationName,
+        diagnostics,
+        appliedRules,
+      );
+    }
     case "sequence":
       return renderComposite(
         node.elements,
@@ -130,6 +168,20 @@ function renderNode(
         appliedRules,
       );
     case "parallel":
+      if (rule.action === "transform" && options.target === "AD") {
+        const fork = renderFork(
+          node.branches,
+          options,
+          equationName,
+          diagnostics,
+          appliedRules,
+        );
+        if (!fork) return null;
+        return {
+          text: `${fork.text} >> join`,
+          precedence: PRECEDENCE.continuation_chain,
+        };
+      }
       return renderComposite(
         node.branches,
         "par",
@@ -139,12 +191,49 @@ function renderNode(
         diagnostics,
         appliedRules,
       );
+    case "fork":
+      if (rule.action === "transform") {
+        diagnostics.push(
+          warning(
+            "CONVERSION_FORK_REQUIRES_ADJACENT_JOIN",
+            "AD to SMD conversion currently supports only a default fork immediately followed by join in the same '>>' chain.",
+            equationName,
+          ),
+        );
+        return null;
+      }
+      return renderFork(
+        node.branches,
+        options,
+        equationName,
+        diagnostics,
+        appliedRules,
+      );
+    case "join":
+      return { text: "join", precedence: PRECEDENCE.join };
   }
+}
+
+function renderFork(
+  branches: ProcessNode[],
+  options: ConvertOptions,
+  equationName: string,
+  diagnostics: Diagnostic[],
+  appliedRules: Set<string>,
+): RenderedNode | null {
+  const rendered = branches.map((branch) =>
+    renderNode(branch, options, equationName, diagnostics, appliedRules),
+  );
+  if (rendered.some((branch) => branch === null)) return null;
+  return {
+    text: `fork(${(rendered as RenderedNode[]).map((branch) => branch.text).join(", ")})`,
+    precedence: PRECEDENCE.fork,
+  };
 }
 
 function renderComposite(
   children: ProcessNode[],
-  operator: "." | "alt" | "par",
+  operator: "." | ">>" | "alt" | "par",
   precedence: number,
   options: ConvertOptions,
   equationName: string,
