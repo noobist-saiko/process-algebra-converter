@@ -69,7 +69,10 @@ export function lex(source: string): LexResult {
         column += 1;
       }
       const lexeme = source.slice(startOffset, offset);
-      pushToken(KEYWORDS[lexeme] ?? TOKEN_TYPES.identifier, lexeme, start);
+      const tokenType = Object.hasOwn(KEYWORDS, lexeme)
+        ? KEYWORDS[lexeme]
+        : TOKEN_TYPES.identifier;
+      pushToken(tokenType, lexeme, start);
       continue;
     }
 

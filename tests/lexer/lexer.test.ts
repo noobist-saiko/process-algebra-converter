@@ -37,6 +37,21 @@ describe("lexer", () => {
     });
   });
 
+  it("treats Object.prototype property names as identifiers", () => {
+    const result = lex("constructor = toString . ref __proto__");
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.tokens.map(({ type, lexeme }) => [type, lexeme])).toEqual([
+      [TOKEN_TYPES.identifier, "constructor"],
+      [TOKEN_TYPES.equals, "="],
+      [TOKEN_TYPES.identifier, "toString"],
+      [TOKEN_TYPES.dot, "."],
+      [TOKEN_TYPES.ref, "ref"],
+      [TOKEN_TYPES.identifier, "__proto__"],
+      [TOKEN_TYPES.eof, ""],
+    ]);
+  });
+
   it("reports unexpected characters without hiding their location", () => {
     const result = lex("A = i1 @ C");
 
