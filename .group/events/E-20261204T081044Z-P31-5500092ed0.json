@@ -1,0 +1,20 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T081044Z-P31-5500092ed0",
+  "event_type": "review",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-04T08:10:44.578968Z",
+  "related_events": [
+    "E-20261204T080741Z-P17-96ed869f08"
+  ],
+  "change_id": "C-P17-e5e5bdb74b",
+  "verdict": "accept",
+  "summary": "Accept the scoped provisional fork/join change. It narrows par-to-AD conversion to SMD source, preserves SD/AD par, documents assumptions and limitations, and adds source-profile coverage; exact-commit validation passes.",
+  "issues": [],
+  "tests_run": [
+    "groupctl test C-P17-e5e5bdb74b: pass; 7 test files, 44 tests; typecheck and build pass."
+  ],
+  "inspected_commit": "fc792f8acc1e9663d6de430c37725bf144ea56a8",
+  "evidence": []
+}
