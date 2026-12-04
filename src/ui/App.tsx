@@ -9,6 +9,8 @@ A = (i2 . C) alt (i3 . C)`;
 function analysisLabel(result: AnalysisResult | null): string {
   if (!result) return "Ready. Enter equations or import a text file.";
   if (!result.syntaxValid) return "Syntax errors found.";
+  if (result.status === "valid_complete") return "Valid and complete.";
+  if (result.status === "valid_incomplete") return "Valid but incomplete.";
   return "Syntax is valid. Semantic completeness has not been checked.";
 }
 
@@ -39,6 +41,7 @@ export default function App() {
     setAnalysis(null);
     setConversion(null);
     setFileError(null);
+    setFileName(null);
   };
 
   const importFile = async (file?: File) => {
@@ -110,7 +113,7 @@ export default function App() {
             onChange={(event) => void importFile(event.target.files?.[0])}
           />
           <button type="button" onClick={checkSyntax}>
-            Check syntax
+            Check input
           </button>
         </div>
         {fileName && <p className="file-note">Imported: {fileName}</p>}
@@ -132,7 +135,7 @@ export default function App() {
         />
 
         <div className="status" id="analysis-status" role="status" aria-live="polite">
-          <strong>Syntax:</strong> {analysisLabel(analysis)}
+          <strong>Analysis:</strong> {analysisLabel(analysis)}
         </div>
 
         <div className="conversion-actions" aria-label="Conversion targets">
