@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { convertSource } from "../../src/application/workflow";
 import { SEMANTIC_DIAGNOSTIC_CODES } from "../../src/diagnostics";
+import type { ProgramNode } from "../../src/language/ast";
 import { parseProgram } from "../../src/language/parser";
 import {
   analyzeProgram,
@@ -128,6 +129,73 @@ describe("semantic analyzer", () => {
         span: { start: { line: 2, column: 1 } },
       },
     ]);
+  });
+
+  it("stores Object.prototype-colliding equation names safely in the reference table", () => {
+    const dummySpan = {
+      start: { line: 1, column: 1, offset: 0 },
+      end: { line: 1, column: 2, offset: 1 },
+    };
+    const program: ProgramNode = {
+      kind: "Program",
+      span: dummySpan,
+      equations: [
+        {
+          kind: "Equation",
+          name: "System",
+          nameSpan: dummySpan,
+          span: dummySpan,
+          expression: {
+            kind: "Sequence",
+            span: dummySpan,
+            elements: [
+              {
+                kind: "Reference",
+                target: "constructor",
+                targetSpan: dummySpan,
+                span: dummySpan,
+              },
+              {
+                kind: "Reference",
+                target: "toString",
+                targetSpan: dummySpan,
+                span: dummySpan,
+              },
+              {
+                kind: "Reference",
+                target: "__proto__",
+                targetSpan: dummySpan,
+                span: dummySpan,
+              },
+            ],
+          },
+        },
+        ...(["constructor", "toString", "__proto__"] as const).map((name) => ({
+          kind: "Equation" as const,
+          name,
+          nameSpan: dummySpan,
+          span: dummySpan,
+          expression: {
+            kind: "Sequence" as const,
+            span: dummySpan,
+            elements: [
+              { kind: "Interaction" as const, name: "i1", span: dummySpan },
+              { kind: "Continuation" as const, span: dummySpan },
+            ],
+          },
+        })),
+      ],
+    };
+
+    const result = analyzeProgram(program);
+
+    expect(result.status).toBe("valid_complete");
+    expect(result.diagnostics).toEqual([]);
+    for (const name of ["System", "constructor", "toString", "__proto__"]) {
+      expect(Object.hasOwn(result.referenceTable.definitions, name)).toBe(true);
+      expect(result.referenceTable.definitions[name]?.name).toBe(name);
+    }
+    expect("valueOf" in result.referenceTable.definitions).toBe(false);
   });
 
   it("adapts Semantic IR to Member C's ConversionDocument contract", () => {

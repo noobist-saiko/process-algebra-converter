@@ -126,7 +126,7 @@ function detectRecursion(
  */
 export function analyzeProgram(program: ProgramNode): SemanticProgram {
   const diagnostics: Diagnostic[] = [];
-  const definitions: Record<string, SemanticEquation> = {};
+  const definitions = Object.create(null) as Record<string, SemanticEquation>;
   const definedNames = new Set<string>();
   const equationOrder: string[] = [];
   const edges = new Map<string, Set<string>>();
@@ -143,7 +143,7 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
     return {
       equations: [],
       referenceTable: {
-        definitions: {},
+        definitions,
         references: [],
         unresolvedTargets: [],
       },
@@ -294,7 +294,7 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
         ),
         isEntry: index === 0,
       };
-      if (!(equation.name in definitions)) {
+      if (!Object.hasOwn(definitions, equation.name)) {
         definitions[equation.name] = semanticEquation;
       }
       return semanticEquation;
