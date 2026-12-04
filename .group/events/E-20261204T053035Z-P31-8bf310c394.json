@@ -1,0 +1,75 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T053035Z-P31-8bf310c394",
+  "event_type": "test_result",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-04T05:30:35.088894Z",
+  "related_events": [],
+  "scope": "C-P17-f2f71b0a3f",
+  "commit": "73dcae094f5703bcb07f48df54a712c2da2e5ac8",
+  "commands": [
+    "[\"C:\\\\Users\\\\a0932\\\\AppData\\\\Local\\\\pipx\\\\pipx\\\\venvs\\\\groupctl\\\\Scripts\\\\python.exe\", \"scripts/install_node_dependencies.py\"]",
+    "[\"node\", \"node_modules/typescript/bin/tsc\", \"-b\", \"--pretty\", \"false\"]",
+    "[\"node\", \"node_modules/vitest/vitest.mjs\", \"run\"]",
+    "[\"node\", \"node_modules/vite/bin/vite.js\", \"build\"]"
+  ],
+  "automated_result": "pass",
+  "passed": null,
+  "failed": null,
+  "skipped": null,
+  "human_checks_required": [],
+  "summary": "Automated validation: pass",
+  "command_results": [
+    {
+      "argv": [
+        "C:\\Users\\a0932\\AppData\\Local\\pipx\\pipx\\venvs\\groupctl\\Scripts\\python.exe",
+        "scripts/install_node_dependencies.py"
+      ],
+      "exit_code": 0,
+      "stdout": "✓ Lockfile passes supply-chain policies (verified 5d ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +44\n++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\a0932\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 44, reused 44, downloaded 0, added 44, done\n\ndependencies:\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ @types/react 19.3.3\n+ @types/react-dom 19.3.0\n+ @vitejs/plugin-react 6.3.0\n+ typescript 7.0.2\n+ vite 8.3.8\n+ vitest 5.1.2\n\nDone in 1.9s using pnpm v11.25.0\n",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    },
+    {
+      "argv": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    },
+    {
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "exit_code": 0,
+      "stdout": "\n RUN  v5.1.2 C:/Users/a0932/AppData/Local/Temp/groupctl-test-06xiehs0/checkout\n\n\n Test Files  3 passed (3)\n      Tests  11 passed (11)\n   Start at  13:30:32\n   Duration  788ms (transform 56%, import 33%, worker 7%, tests 4%)\n\n",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    },
+    {
+      "argv": [
+        "node",
+        "node_modules/vite/bin/vite.js",
+        "build"
+      ],
+      "exit_code": 0,
+      "stdout": "vite v8.3.8 building client environment for production...\ntransforming...\n✓ 17 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.55 kB │ gzip:  0.34 kB\ndist/assets/index-pIr7DWib.css    1.72 kB │ gzip:  0.85 kB\ndist/assets/index-DTbZPbae.js   221.45 kB │ gzip: 69.30 kB\n\n✓ built in 389ms\n",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    }
+  ],
+  "validation_issues": []
+}
