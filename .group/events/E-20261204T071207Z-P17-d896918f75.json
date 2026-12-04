@@ -1,0 +1,18 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T071207Z-P17-d896918f75",
+  "event_type": "finding",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-04T07:12:07.061855Z",
+  "related_events": [
+    "E-20261202T125337Z-P31-e48752f557"
+  ],
+  "summary": "Resolution recorded: The review accepted the provisional language core. The unavailable official course grammar is resolved as an explicit scope limitation, not claimed as implemented; the provisional grammar and required future decisions remain documented and will be repeated in the final candidate.",
+  "evidence": [
+    "docs/grammar.md labels the grammar provisional and lists required official decisions; canonical main passes 34 tests and build under that documented scope."
+  ],
+  "resolves_events": [
+    "E-20261202T125337Z-P31-e48752f557"
+  ]
+}
