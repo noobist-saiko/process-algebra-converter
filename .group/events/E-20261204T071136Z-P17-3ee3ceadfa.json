@@ -1,0 +1,18 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T071136Z-P17-3ee3ceadfa",
+  "event_type": "finding",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-04T07:11:36.868409Z",
+  "related_events": [
+    "E-20261203T102137Z-P22-5a84416b30"
+  ],
+  "summary": "Resolution recorded: The semantic-provider wiring concern was implemented by C-P31-3291dddb9f, reviewed by P22 with verdict accept, and integrated into canonical main. Target-specific extension conversion remains intentionally unresolved as an explicit final limitation pending the official grammar and equivalence rules.",
+  "evidence": [
+    "Accept review E-20261204T064853Z-P22-e090839b26; integration E-20261204T070207Z-P17-f88b15b627; docs/limitations.md records unsupported target-specific extensions."
+  ],
+  "resolves_events": [
+    "E-20261203T102137Z-P22-5a84416b30"
+  ]
+}
