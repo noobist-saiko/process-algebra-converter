@@ -1,0 +1,118 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T013954Z-P22-56b42682a2",
+  "event_type": "change_published",
+  "group_id": "G01",
+  "person_id": "P22",
+  "created_at": "2026-12-04T01:39:54.572347Z",
+  "related_events": [],
+  "change_id": "C-P22-d02868c068",
+  "branch": "people/P22/semantic-generator",
+  "commit": "358b504d4f2041ea42cc8aa0b40051f20c331e71",
+  "summary": "Fix Object.prototype key collision in referenceTable.definitions and add regression test",
+  "base_commit": "88505d7abfddae5981c68cf1fb9374027aa04a82",
+  "files_changed": [
+    "docs/ast-specification.md",
+    "docs/conversion-rules.md",
+    "docs/grammar.md",
+    "docs/limitations.md",
+    "groupctl-checks.json",
+    "scripts/install_node_dependencies.py",
+    "src/application/result-types.ts",
+    "src/application/workflow.ts",
+    "src/converters/capabilities.ts",
+    "src/converters/conversion-model.ts",
+    "src/converters/convert.ts",
+    "src/converters/from-syntax-ast.ts",
+    "src/converters/index.ts",
+    "src/converters/rules.ts",
+    "src/diagnostics/index.ts",
+    "src/diagnostics/semantic-diagnostics.ts",
+    "src/generator/generator.ts",
+    "src/generator/index.ts",
+    "src/generator/reparse.ts",
+    "src/language/ast.ts",
+    "src/language/index.ts",
+    "src/language/lexer.ts",
+    "src/language/parser.ts",
+    "src/language/syntax-diagnostics.ts",
+    "src/language/token-types.ts",
+    "src/semantic/analyzer.ts",
+    "src/semantic/index.ts",
+    "src/semantic/ir.ts",
+    "src/semantic/to-conversion-document.ts",
+    "src/ui/App.tsx",
+    "src/ui/styles.css",
+    "tests/application/workflow.test.ts",
+    "tests/converters/conversion.test.ts",
+    "tests/generator/generator.test.ts",
+    "tests/lexer/lexer.test.ts",
+    "tests/parser/parser.test.ts",
+    "tests/semantic/semantic.test.ts"
+  ],
+  "interface_changes": [],
+  "tests_run": [
+    "[\"/Users/dede/Library/Application Support/pipx/venvs/groupctl/bin/python\", \"scripts/install_node_dependencies.py\"]",
+    "[\"node\", \"node_modules/typescript/bin/tsc\", \"-b\", \"--pretty\", \"false\"]",
+    "[\"node\", \"node_modules/vitest/vitest.mjs\", \"run\"]",
+    "[\"node\", \"node_modules/vite/bin/vite.js\", \"build\"]"
+  ],
+  "known_issues": [
+    "Raw text parsing of Object.prototype-named identifiers (constructor, toString, __proto__) still hits Member A's lexer keyword lookup; semantic analyzer AST regression test verifies B's reference table directly."
+  ],
+  "proposed_for_integration": true,
+  "validation": {
+    "automated_result": "pass",
+    "results": [
+      {
+        "argv": [
+          "/Users/dede/Library/Application Support/pipx/venvs/groupctl/bin/python",
+          "scripts/install_node_dependencies.py"
+        ],
+        "exit_code": 0,
+        "stdout": "✓ Lockfile passes supply-chain policies (verified 6d ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +45\n+++++++++++++++++++++++++++++++++++++++++++++\nPackages are cloned from the content-addressable store to the virtual store.\n  Content-addressable store is at: /Users/dede/Library/pnpm/store/v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 45, reused 45, downloaded 0, added 45, done\n\ndependencies:\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ @types/react 19.3.3\n+ @types/react-dom 19.3.0\n+ @vitejs/plugin-react 6.3.0\n+ typescript 7.0.2\n+ vite 8.3.8\n+ vitest 5.1.2\n\nDone in 524ms using pnpm v11.25.0\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/typescript/bin/tsc",
+          "-b",
+          "--pretty",
+          "false"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run"
+        ],
+        "exit_code": 0,
+        "stdout": "\n RUN  v5.1.2 /private/var/folders/x5/jtfpn_053p990ptf4m8bq_9w0000gn/T/groupctl-test-594d8zex/checkout\n\n ✓ tests/shared-types.test.ts (1 test) 2ms\n ✓ tests/lexer/lexer.test.ts (3 tests) 4ms\n ✓ tests/parser/parser.test.ts (6 tests) 4ms\n ✓ tests/application/workflow.test.ts (3 tests) 3ms\n ✓ tests/converters/conversion.test.ts (6 tests) 4ms\n ✓ tests/generator/generator.test.ts (4 tests) 4ms\n ✓ tests/semantic/semantic.test.ts (8 tests) 6ms\n\n Test Files  7 passed (7)\n      Tests  31 passed (31)\n   Start at  09:39:51\n   Duration  253ms (transform 64%, import 21%, worker 9%, tests 6%)\n\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vite/bin/vite.js",
+          "build"
+        ],
+        "exit_code": 0,
+        "stdout": "vite v8.3.8 building client environment for production...\ntransforming...\n✓ 25 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.55 kB │ gzip:  0.34 kB\ndist/assets/index--Z5j43dk.css    2.53 kB │ gzip:  1.13 kB\ndist/assets/index-CZJ_kQV9.js   234.84 kB │ gzip: 73.35 kB\n\n✓ built in 377ms\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      }
+    ]
+  }
+}
