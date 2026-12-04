@@ -1,0 +1,75 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T035503Z-P17-b5e1c36376",
+  "event_type": "test_result",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-04T03:55:03.426447Z",
+  "related_events": [],
+  "scope": "C-P22-d02868c068",
+  "commit": "358b504d4f2041ea42cc8aa0b40051f20c331e71",
+  "commands": [
+    "[\"C:\\\\Users\\\\User\\\\.codex\\\\visualizations\\\\2026\\\\11\\\\27\\\\01a21baa-ec44-7643-9394-0a63cba484df\\\\process-algebra-converter\\\\.venv-groupctl\\\\Scripts\\\\python.exe\", \"scripts/install_node_dependencies.py\"]",
+    "[\"node\", \"node_modules/typescript/bin/tsc\", \"-b\", \"--pretty\", \"false\"]",
+    "[\"node\", \"node_modules/vitest/vitest.mjs\", \"run\"]",
+    "[\"node\", \"node_modules/vite/bin/vite.js\", \"build\"]"
+  ],
+  "automated_result": "pass",
+  "passed": null,
+  "failed": null,
+  "skipped": null,
+  "human_checks_required": [],
+  "summary": "Automated validation: pass",
+  "command_results": [
+    {
+      "argv": [
+        "C:\\Users\\User\\.codex\\visualizations\\2026\\11\\27\\01a21baa-ec44-7643-9394-0a63cba484df\\process-algebra-converter\\.venv-groupctl\\Scripts\\python.exe",
+        "scripts/install_node_dependencies.py"
+      ],
+      "exit_code": 0,
+      "stdout": "✓ Lockfile passes supply-chain policies (verified 6d ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +44\n++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\User\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 44, reused 44, downloaded 0, added 43\nProgress: resolved 44, reused 44, downloaded 0, added 44, done\n\ndependencies:\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ @types/react 19.3.3\n+ @types/react-dom 19.3.0\n+ @vitejs/plugin-react 6.3.0\n+ typescript 7.0.2\n+ vite 8.3.8\n+ vitest 5.1.2\n\nDone in 7.6s using pnpm v11.25.0\n",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    },
+    {
+      "argv": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "-b",
+        "--pretty",
+        "false"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    },
+    {
+      "argv": [
+        "node",
+        "node_modules/vitest/vitest.mjs",
+        "run"
+      ],
+      "exit_code": 0,
+      "stdout": "\n RUN  v5.1.2 C:/Users/User/AppData/Local/Temp/groupctl-test-fz8rzxvh/checkout\n\n\n Test Files  7 passed (7)\n      Tests  31 passed (31)\n   Start at  11:54:47\n   Duration  5.35s (import 45%, transform 44%, worker 7%, tests 4%)\n\n",
+      "stderr": "",
+      "counts": null,
+      "evidence_state": "pass"
+    },
+    {
+      "argv": [
+        "node",
+        "node_modules/vite/bin/vite.js",
+        "build"
+      ],
+      "exit_code": 0,
+      "stdout": "vite v8.3.8 building client environment for production...\ntransforming...\n✓ 25 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.55 kB │ gzip:  0.34 kB\ndist/assets/index--Z5j43dk.css    2.53 kB │ gzip:  1.13 kB\ndist/assets/index-CZJ_kQV9.js   234.84 kB │ gzip: 73.35 kB\n\n✓ built in 6.61s\n",
+      "stderr": "\u001b[33m[PLUGIN_TIMINGS] \u001b[0mJavaScript callbacks ran for 5.0s of this 6.6s build (76%).\nThe slowest callbacks, timed inside each callback (the wait before a callback starts is excluded, the time it awaits is included):\n  - plugin vite:css-post renderChunk (67%, 4.4s, 1 call)\nAdditional callback time came from callbacks under 1s.\nSee https://rolldown.rs/reference/InputOptions.checks#bundlertimings for more details.\n\n",
+      "counts": null,
+      "evidence_state": "pass"
+    }
+  ],
+  "validation_issues": []
+}
