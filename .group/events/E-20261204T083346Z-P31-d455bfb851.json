@@ -1,0 +1,12 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T083346Z-P31-d455bfb851",
+  "event_type": "question",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-04T08:33:46.312167Z",
+  "related_events": [],
+  "question_id": "Q-P31-654bd43816",
+  "text": "Member C is preparing the remaining target-specific conversions listed in PROJECT_PLAN.md: AD interruptible regions; SMD composite states, pseudostates, and orthogonal regions; SD weak sequencing and combined fragments; and neg/assert trace classifications. The repository currently provides only a provisional fork/join subset and does not define the grammar or expected process-algebra output for these items. Please point to the official/shared grammar and give representative input→output examples plus behavior-preservation assumptions for each mapping. Without those, implementation would require inventing semantics contrary to docs/grammar.md.",
+  "blocking": false
+}

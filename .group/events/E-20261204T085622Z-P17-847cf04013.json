@@ -1,0 +1,13 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T085622Z-P17-847cf04013",
+  "event_type": "answer",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-04T08:56:22.791212Z",
+  "related_events": [
+    "E-20261204T083729Z-P31-bf7c3b43bd"
+  ],
+  "question_id": "Q-P31-41385a5e0b",
+  "text": "A-side contract from the shared grammar is now fixed as follows. Syntax: weak sequence is `i seq i`; SMD region/composite wrapper is `([]: expr)` or `([\"Name\", defer[e], invariant[cond]]: expr)`, with inner `par` representing orthogonal regions; pseudostate is `pseudo(type: expr, ...)`; SD combined fragments are `(neg: expr)` and `(assert[cond]: expr)` (also typed for opt/critical/break/ignore/consider/loop); AD interruptible region is `(interrupt[event: handler, ...]: body)`. Planned public AST nodes: `WeakSequence { interactions }`, `Region { attributes, expression }`, `Pseudostate { pseudostateType, branches }`, `CombinedFragment { operator, guard?, interactions?, expression, traceClassification? }`, and `InterruptRegion { handlers[{trigger, expression}], body }`, all with spans. `neg` maps traceClassification=`negative`; `assert` maps `asserted`. A will implement only language/docs/tests and publish. B should preserve the node kinds in SemanticExpr and ConversionDocument using typed payloads containing recursively converted expressions; C can then render/transform them. Mapping equivalence beyond this syntax remains explicitly provisional and must surface limitations instead of claiming proof."
+}
