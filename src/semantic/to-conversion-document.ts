@@ -50,7 +50,33 @@ function toProcessNode(expr: SemanticExpr): ProcessNode {
         kind: "extension",
         construct: expr.construct,
         sourceForm: expr.sourceForm,
-        ...(expr.payload !== undefined ? { payload: expr.payload } : {}),
+        ...(expr.payload !== undefined
+          ? { payload: toExtensionPayload(expr.payload) }
+          : {}),
+      };
+  }
+}
+
+function toExtensionPayload(
+  payload: NonNullable<Extract<SemanticExpr, { kind: "extension" }>["payload"]>,
+): NonNullable<Extract<ProcessNode, { kind: "extension" }>["payload"]> {
+  switch (payload.construct) {
+    case "weak_sequence":
+      return { ...payload, interactions: payload.interactions.map(toProcessNode) };
+    case "region":
+      return { ...payload, expression: toProcessNode(payload.expression) };
+    case "pseudostate":
+      return { ...payload, branches: payload.branches.map(toProcessNode) };
+    case "combined_fragment":
+      return { ...payload, expression: toProcessNode(payload.expression) };
+    case "interrupt_region":
+      return {
+        ...payload,
+        handlers: payload.handlers.map((handler) => ({
+          ...handler,
+          expression: toProcessNode(handler.expression),
+        })),
+        body: toProcessNode(payload.body),
       };
   }
 }

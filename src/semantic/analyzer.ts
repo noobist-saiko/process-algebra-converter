@@ -34,6 +34,11 @@ function collectReferenceTargets(
         collectReferenceTargets(element, targets);
       }
       return;
+    case "WeakSequence":
+      for (const interaction of node.interactions) {
+        collectReferenceTargets(interaction, targets);
+      }
+      return;
     case "Alternative":
     case "Parallel":
     case "Fork":
@@ -43,6 +48,21 @@ function collectReferenceTargets(
       return;
     case "Parenthesized":
       collectReferenceTargets(node.expression, targets);
+      return;
+    case "Region":
+    case "CombinedFragment":
+      collectReferenceTargets(node.expression, targets);
+      return;
+    case "Pseudostate":
+      for (const branch of node.branches) {
+        collectReferenceTargets(branch, targets);
+      }
+      return;
+    case "InterruptRegion":
+      collectReferenceTargets(node.body, targets);
+      for (const handler of node.handlers) {
+        collectReferenceTargets(handler.expression, targets);
+      }
   }
 }
 
@@ -253,6 +273,19 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
           ),
           span: node.span,
         };
+      case "WeakSequence":
+        return {
+          kind: "extension",
+          construct: "weak_sequence",
+          sourceForm: "SD",
+          payload: {
+            construct: "weak_sequence",
+            interactions: node.interactions.map((interaction) =>
+              convertExpression(interaction, equationName, continuationResolution),
+            ),
+          },
+          span: node.span,
+        };
       case "ContinuationChain":
         return {
           kind: "continuation_chain",
@@ -287,6 +320,73 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
         };
       case "Join":
         return { kind: "join", span: node.span };
+      case "Region":
+        return {
+          kind: "extension",
+          construct: "region",
+          sourceForm: "SMD",
+          payload: {
+            construct: "region",
+            attributes: node.attributes.map((attribute) => {
+              switch (attribute.kind) {
+                case "name":
+                  return { kind: "name" as const, value: attribute.value };
+                case "defer":
+                  return { kind: "defer" as const, events: attribute.events };
+                case "invariant":
+                  return { kind: "invariant" as const, condition: attribute.condition };
+              }
+            }),
+            expression: convertExpression(node.expression, equationName, continuationResolution),
+          },
+          span: node.span,
+        };
+      case "Pseudostate":
+        return {
+          kind: "extension",
+          construct: "pseudostate",
+          sourceForm: "SMD",
+          payload: {
+            construct: "pseudostate",
+            pseudostateType: node.pseudostateType,
+            branches: node.branches.map((branch) =>
+              convertExpression(branch, equationName, continuationResolution),
+            ),
+          },
+          span: node.span,
+        };
+      case "CombinedFragment":
+        return {
+          kind: "extension",
+          construct: "combined_fragment",
+          sourceForm: "SD",
+          payload: {
+            construct: "combined_fragment",
+            operator: node.operator,
+            ...(node.guard !== undefined ? { guard: node.guard } : {}),
+            ...(node.interactions !== undefined ? { interactions: node.interactions } : {}),
+            ...(node.traceClassification !== undefined
+              ? { traceClassification: node.traceClassification }
+              : {}),
+            expression: convertExpression(node.expression, equationName, continuationResolution),
+          },
+          span: node.span,
+        };
+      case "InterruptRegion":
+        return {
+          kind: "extension",
+          construct: "interrupt_region",
+          sourceForm: "AD",
+          payload: {
+            construct: "interrupt_region",
+            handlers: node.handlers.map((handler) => ({
+              trigger: handler.trigger,
+              expression: convertExpression(handler.expression, equationName, continuationResolution),
+            })),
+            body: convertExpression(node.body, equationName, continuationResolution),
+          },
+          span: node.span,
+        };
       case "Parenthesized":
         // Parentheses are syntax-only wrappers; precedence is restored during generation.
         return convertExpression(

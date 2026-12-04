@@ -5,11 +5,17 @@ import type {
   EquationNode,
   ExpressionNode,
   ForkNode,
+  InterruptRegionNode,
   ParallelNode,
   ParenthesizedNode,
   ProgramNode,
+  PseudostateNode,
   ReferenceNode,
+  RegionAttribute,
+  RegionNode,
   SequenceNode,
+  WeakSequenceNode,
+  CombinedFragmentNode,
 } from "./ast";
 import { lex } from "./lexer";
 import { syntaxDiagnostic } from "./syntax-diagnostics";
@@ -199,7 +205,7 @@ class Parser {
   }
 
   private parseSequence(): ExpressionNode | null {
-    const first = this.parsePrimary();
+    const first = this.parseWeakSequence();
     if (!first) return null;
 
     const elements: ExpressionNode[] = [first];
@@ -209,7 +215,7 @@ class Parser {
         this.reportMissingOperand(operator);
         break;
       }
-      const right = this.parsePrimary();
+      const right = this.parseWeakSequence();
       if (!right) break;
       elements.push(right);
     }
@@ -219,6 +225,50 @@ class Parser {
       kind: "Sequence",
       elements,
       span: mergeSpans(first.span, elements[elements.length - 1].span),
+    };
+    return node;
+  }
+
+  private parseWeakSequence(): ExpressionNode | null {
+    const first = this.parsePrimary();
+    if (!first || !this.check(TOKEN_TYPES.seq)) return first;
+
+    if (first.kind !== "Interaction") {
+      this.report(
+        "PARSE_EXPECTED_WEAK_INTERACTION",
+        "Weak sequencing 'seq' accepts interactions on both sides.",
+        this.peek(),
+      );
+      return null;
+    }
+
+    const interactions = [first];
+    while (this.match(TOKEN_TYPES.seq)) {
+      const operator = this.previous();
+      if (!this.check(TOKEN_TYPES.identifier)) {
+        this.reportMissingOperand(operator);
+        return null;
+      }
+      const token = this.advance();
+      if (token.lexeme === "C") {
+        this.report(
+          "PARSE_EXPECTED_WEAK_INTERACTION",
+          "Weak sequencing 'seq' requires an interaction, not continuation 'C'.",
+          token,
+        );
+        return null;
+      }
+      interactions.push({
+        kind: "Interaction",
+        name: token.lexeme,
+        span: token.span,
+      });
+    }
+
+    const node: WeakSequenceNode = {
+      kind: "WeakSequence",
+      interactions,
+      span: mergeSpans(first.span, interactions[interactions.length - 1].span),
     };
     return node;
   }
@@ -331,8 +381,29 @@ class Parser {
       return { kind: "Join", span: this.previous().span };
     }
 
+    if (this.match(TOKEN_TYPES.pseudo)) {
+      return this.parsePseudostate(this.previous());
+    }
+
     if (this.match(TOKEN_TYPES.leftParen)) {
       const leftParen = this.previous();
+
+      if (this.match(TOKEN_TYPES.leftBracket)) {
+        return this.parseRegion(leftParen);
+      }
+
+      if (this.match(TOKEN_TYPES.neg)) {
+        return this.parseCombinedFragment(leftParen, "neg");
+      }
+
+      if (this.match(TOKEN_TYPES.assert)) {
+        return this.parseCombinedFragment(leftParen, "assert");
+      }
+
+      if (this.match(TOKEN_TYPES.interrupt)) {
+        return this.parseInterruptRegion(leftParen);
+      }
+
       if (!this.canStartPrimary(this.peek().type)) {
         this.report(
           "PARSE_EXPECTED_EXPRESSION",
@@ -372,6 +443,214 @@ class Parser {
     return null;
   }
 
+  private parsePseudostate(pseudoToken: Token): PseudostateNode | null {
+    if (!this.match(TOKEN_TYPES.leftParen)) {
+      this.report("PARSE_EXPECTED_LEFT_PAREN", "Expected '(' after 'pseudo'.", this.peek());
+      return null;
+    }
+    if (
+      !this.match(TOKEN_TYPES.identifier) &&
+      !this.match(TOKEN_TYPES.fork) &&
+      !this.match(TOKEN_TYPES.join)
+    ) {
+      this.report(
+        "PARSE_EXPECTED_PSEUDOSTATE_TYPE",
+        "Expected a pseudostate type after 'pseudo('.",
+        this.peek(),
+      );
+      return null;
+    }
+    const typeToken = this.previous();
+    if (!this.match(TOKEN_TYPES.colon)) {
+      this.report("PARSE_EXPECTED_COLON", "Expected ':' after the pseudostate type.", this.peek());
+      return null;
+    }
+
+    const branches: ExpressionNode[] = [];
+    do {
+      if (!this.canStartPrimary(this.peek().type)) {
+        this.report("PARSE_EXPECTED_EXPRESSION", "Expected a pseudostate branch expression.", this.peek());
+        return null;
+      }
+      const branch = this.parseContinuationChain();
+      if (!branch) return null;
+      branches.push(branch);
+    } while (this.match(TOKEN_TYPES.comma));
+
+    const end = this.closeParen("Expected ')' to close the pseudostate.", branches[branches.length - 1].span);
+    return {
+      kind: "Pseudostate",
+      pseudostateType: typeToken.lexeme,
+      branches,
+      span: mergeSpans(pseudoToken.span, end),
+    };
+  }
+
+  private parseRegion(leftParen: Token): RegionNode | null {
+    const attributes: RegionAttribute[] = [];
+    if (!this.check(TOKEN_TYPES.rightBracket)) {
+      do {
+        const attribute = this.parseRegionAttribute();
+        if (!attribute) return null;
+        attributes.push(attribute);
+      } while (this.match(TOKEN_TYPES.comma));
+    }
+    if (!this.match(TOKEN_TYPES.rightBracket)) {
+      this.report("PARSE_EXPECTED_RIGHT_BRACKET", "Expected ']' after region attributes.", this.peek());
+      return null;
+    }
+    if (!this.match(TOKEN_TYPES.colon)) {
+      this.report("PARSE_EXPECTED_COLON", "Expected ':' after the region attribute list.", this.peek());
+      return null;
+    }
+    const expression = this.parseContinuationChain();
+    if (!expression) return null;
+    const end = this.closeParen("Expected ')' to close the region.", expression.span);
+    return {
+      kind: "Region",
+      attributes,
+      expression,
+      span: mergeSpans(leftParen.span, end),
+    };
+  }
+
+  private parseRegionAttribute(): RegionAttribute | null {
+    if (this.match(TOKEN_TYPES.stringLiteral)) {
+      const token = this.previous();
+      let value = token.lexeme.slice(1, -1);
+      try {
+        value = JSON.parse(token.lexeme) as string;
+      } catch {
+        // The lexer already guarantees closing quotes; retain the literal body.
+      }
+      return { kind: "name", value, span: token.span };
+    }
+    if (this.match(TOKEN_TYPES.defer)) {
+      const start = this.previous();
+      if (!this.match(TOKEN_TYPES.leftBracket)) {
+        this.report("PARSE_EXPECTED_LEFT_BRACKET", "Expected '[' after 'defer'.", this.peek());
+        return null;
+      }
+      const events: string[] = [];
+      do {
+        if (!this.match(TOKEN_TYPES.identifier)) {
+          this.report("PARSE_EXPECTED_EVENT", "Expected an event name in defer[...].", this.peek());
+          return null;
+        }
+        events.push(this.previous().lexeme);
+      } while (this.match(TOKEN_TYPES.comma));
+      if (!this.match(TOKEN_TYPES.rightBracket)) {
+        this.report("PARSE_EXPECTED_RIGHT_BRACKET", "Expected ']' after deferred events.", this.peek());
+        return null;
+      }
+      return { kind: "defer", events, span: mergeSpans(start.span, this.previous().span) };
+    }
+    if (this.match(TOKEN_TYPES.invariant)) {
+      const start = this.previous();
+      const condition = this.parseBracketText("invariant");
+      if (condition === null) return null;
+      return { kind: "invariant", condition, span: mergeSpans(start.span, this.previous().span) };
+    }
+    this.report("PARSE_EXPECTED_REGION_ATTRIBUTE", "Expected a quoted region name, defer[...], or invariant[...].", this.peek());
+    return null;
+  }
+
+  private parseCombinedFragment(
+    leftParen: Token,
+    operator: "neg" | "assert",
+  ): CombinedFragmentNode | null {
+    let guard: string | undefined;
+    if (operator === "assert") {
+      const parsed = this.parseBracketText("assert");
+      if (parsed === null) return null;
+      guard = parsed;
+    }
+    if (!this.match(TOKEN_TYPES.colon)) {
+      this.report("PARSE_EXPECTED_COLON", `Expected ':' after '${operator}'.`, this.peek());
+      return null;
+    }
+    const expression = this.parseContinuationChain();
+    if (!expression) return null;
+    const end = this.closeParen(`Expected ')' to close the ${operator} fragment.`, expression.span);
+    return {
+      kind: "CombinedFragment",
+      operator,
+      ...(guard !== undefined ? { guard } : {}),
+      traceClassification: operator === "neg" ? "negative" : "asserted",
+      expression,
+      span: mergeSpans(leftParen.span, end),
+    };
+  }
+
+  private parseInterruptRegion(leftParen: Token): InterruptRegionNode | null {
+    if (!this.match(TOKEN_TYPES.leftBracket)) {
+      this.report("PARSE_EXPECTED_LEFT_BRACKET", "Expected '[' after 'interrupt'.", this.peek());
+      return null;
+    }
+    const handlers: InterruptRegionNode["handlers"] = [];
+    do {
+      if (!this.match(TOKEN_TYPES.identifier)) {
+        this.report("PARSE_EXPECTED_EVENT", "Expected an interrupt trigger name.", this.peek());
+        return null;
+      }
+      const trigger = this.previous();
+      if (!this.match(TOKEN_TYPES.colon)) {
+        this.report("PARSE_EXPECTED_COLON", "Expected ':' after the interrupt trigger.", this.peek());
+        return null;
+      }
+      const expression = this.parseContinuationChain();
+      if (!expression) return null;
+      handlers.push({
+        trigger: trigger.lexeme,
+        expression,
+        span: mergeSpans(trigger.span, expression.span),
+      });
+    } while (this.match(TOKEN_TYPES.comma));
+    if (!this.match(TOKEN_TYPES.rightBracket)) {
+      this.report("PARSE_EXPECTED_RIGHT_BRACKET", "Expected ']' after interrupt handlers.", this.peek());
+      return null;
+    }
+    if (!this.match(TOKEN_TYPES.colon)) {
+      this.report("PARSE_EXPECTED_COLON", "Expected ':' before the interruptible body.", this.peek());
+      return null;
+    }
+    const body = this.parseContinuationChain();
+    if (!body) return null;
+    const end = this.closeParen("Expected ')' to close the interruptible region.", body.span);
+    return {
+      kind: "InterruptRegion",
+      handlers,
+      body,
+      span: mergeSpans(leftParen.span, end),
+    };
+  }
+
+  private parseBracketText(owner: string): string | null {
+    if (!this.match(TOKEN_TYPES.leftBracket)) {
+      this.report("PARSE_EXPECTED_LEFT_BRACKET", `Expected '[' after '${owner}'.`, this.peek());
+      return null;
+    }
+    const parts: string[] = [];
+    while (!this.check(TOKEN_TYPES.rightBracket) && !this.check(TOKEN_TYPES.eof) && !this.check(TOKEN_TYPES.newline)) {
+      parts.push(this.advance().lexeme);
+    }
+    if (parts.length === 0) {
+      this.report("PARSE_EXPECTED_CONDITION", `Expected a condition in ${owner}[...].`, this.peek());
+      return null;
+    }
+    if (!this.match(TOKEN_TYPES.rightBracket)) {
+      this.report("PARSE_EXPECTED_RIGHT_BRACKET", `Expected ']' after the ${owner} condition.`, this.peek());
+      return null;
+    }
+    return parts.join(" ");
+  }
+
+  private closeParen(message: string, fallback: SourceSpan): SourceSpan {
+    if (this.match(TOKEN_TYPES.rightParen)) return this.previous().span;
+    this.report("PARSE_EXPECTED_RIGHT_PAREN", message, this.peek());
+    return fallback;
+  }
+
   private reportMissingOperand(operator: Token): void {
     this.report(
       "PARSE_MISSING_OPERAND",
@@ -398,6 +677,7 @@ class Parser {
       type === TOKEN_TYPES.ref ||
       type === TOKEN_TYPES.fork ||
       type === TOKEN_TYPES.join ||
+      type === TOKEN_TYPES.pseudo ||
       type === TOKEN_TYPES.leftParen
     );
   }

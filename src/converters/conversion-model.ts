@@ -9,6 +9,32 @@ import type { Diagnostic, DiagramType } from "../shared/types";
  */
 export type ReferenceResolution = "resolved" | "unresolved" | "unknown";
 
+export type ExtensionPayload =
+  | { construct: "weak_sequence"; interactions: ProcessNode[] }
+  | {
+      construct: "region";
+      attributes: Array<
+        | { kind: "name"; value: string }
+        | { kind: "defer"; events: string[] }
+        | { kind: "invariant"; condition: string }
+      >;
+      expression: ProcessNode;
+    }
+  | { construct: "pseudostate"; pseudostateType: string; branches: ProcessNode[] }
+  | {
+      construct: "combined_fragment";
+      operator: string;
+      guard?: string;
+      interactions?: string[];
+      traceClassification?: "negative" | "asserted";
+      expression: ProcessNode;
+    }
+  | {
+      construct: "interrupt_region";
+      handlers: Array<{ trigger: string; expression: ProcessNode }>;
+      body: ProcessNode;
+    };
+
 export type ProcessNode =
   | { kind: "interaction"; name: string }
   | { kind: "continuation"; resolution: ReferenceResolution }
@@ -32,7 +58,7 @@ export type ProcessNode =
       kind: "extension";
       construct: string;
       sourceForm: DiagramType;
-      payload?: unknown;
+      payload?: ExtensionPayload;
     };
 
 export interface SemanticEquation {

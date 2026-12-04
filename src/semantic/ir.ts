@@ -9,6 +9,36 @@ export type SemanticValidationStatus = Extract<
   "valid_complete" | "valid_incomplete"
 >;
 
+export type SemanticExtensionPayload =
+  | { construct: "weak_sequence"; interactions: SemanticExpr[] }
+  | {
+      construct: "region";
+      attributes: Array<
+        | { kind: "name"; value: string }
+        | { kind: "defer"; events: string[] }
+        | { kind: "invariant"; condition: string }
+      >;
+      expression: SemanticExpr;
+    }
+  | {
+      construct: "pseudostate";
+      pseudostateType: string;
+      branches: SemanticExpr[];
+    }
+  | {
+      construct: "combined_fragment";
+      operator: string;
+      guard?: string;
+      interactions?: string[];
+      traceClassification?: "negative" | "asserted";
+      expression: SemanticExpr;
+    }
+  | {
+      construct: "interrupt_region";
+      handlers: Array<{ trigger: string; expression: SemanticExpr }>;
+      body: SemanticExpr;
+    };
+
 export type SemanticExpr =
   | { kind: "interaction"; name: string; span?: SourceSpan }
   | { kind: "continuation"; resolution: SemanticResolution; span?: SourceSpan }
@@ -29,7 +59,7 @@ export type SemanticExpr =
       kind: "extension";
       construct: string;
       sourceForm: DiagramType;
-      payload?: unknown;
+      payload?: SemanticExtensionPayload;
       span?: SourceSpan;
     };
 

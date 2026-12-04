@@ -73,6 +73,34 @@ describe("lexer", () => {
     ]);
   });
 
+  it("recognizes specialized region, fragment, pseudostate, and weak-sequence tokens", () => {
+    const result = lex(
+      'A = (["Active", invariant[ready && count > 0]]: i1 seq i2 par pseudo(choice: i3, i4))',
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.tokens.map((token) => token.type)).toContain(
+      TOKEN_TYPES.stringLiteral,
+    );
+    expect(result.tokens.map((token) => token.type)).toContain(
+      TOKEN_TYPES.invariant,
+    );
+    expect(result.tokens.map((token) => token.type)).toContain(TOKEN_TYPES.seq);
+    expect(result.tokens.map((token) => token.type)).toContain(
+      TOKEN_TYPES.pseudo,
+    );
+    expect(result.tokens.map((token) => token.lexeme)).toContain("&&");
+  });
+
+  it("reports an unterminated quoted region name", () => {
+    const result = lex('A = (["Active]: i1)');
+
+    expect(result.diagnostics[0]).toMatchObject({
+      code: "LEX_UNTERMINATED_STRING",
+      severity: "error",
+    });
+  });
+
   it("reports unexpected characters without hiding their location", () => {
     const result = lex("A = i1 @ C");
 

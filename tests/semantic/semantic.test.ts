@@ -231,4 +231,76 @@ describe("semantic analyzer", () => {
       "CONVERSION_UNRESOLVED_CONTINUATION",
     );
   });
+
+  it("preserves specialized syntax as typed extension payloads", () => {
+    const semantic = analyzeProgram(
+      mustParse(
+        'System = (["Active"]: i1 seq i2 par pseudo(choice: (neg: bad), (assert[ok]: good)))',
+      ),
+    );
+    const document = toConversionDocument(semantic);
+
+    expect(document.equations[0].expression).toMatchObject({
+      kind: "extension",
+      construct: "region",
+      sourceForm: "SMD",
+      payload: {
+        construct: "region",
+        attributes: [{ kind: "name", value: "Active" }],
+        expression: {
+          kind: "parallel",
+          branches: [
+            {
+              kind: "extension",
+              construct: "weak_sequence",
+              sourceForm: "SD",
+            },
+            {
+              kind: "extension",
+              construct: "pseudostate",
+              sourceForm: "SMD",
+              payload: {
+                branches: [
+                  {
+                    kind: "extension",
+                    construct: "combined_fragment",
+                    payload: { traceClassification: "negative" },
+                  },
+                  {
+                    kind: "extension",
+                    construct: "combined_fragment",
+                    payload: { traceClassification: "asserted", guard: "ok" },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  it("preserves AD interrupt handlers and body in the adapter contract", () => {
+    const document = toConversionDocument(
+      analyzeProgram(
+        mustParse("System = (interrupt[cancel: cleanup]: work)"),
+      ),
+    );
+
+    expect(document.equations[0].expression).toMatchObject({
+      kind: "extension",
+      construct: "interrupt_region",
+      sourceForm: "AD",
+      payload: {
+        construct: "interrupt_region",
+        handlers: [
+          {
+            trigger: "cancel",
+            expression: { kind: "interaction", name: "cleanup" },
+          },
+        ],
+        body: { kind: "interaction", name: "work" },
+      },
+    });
+  });
 });
