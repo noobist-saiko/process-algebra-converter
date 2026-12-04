@@ -1,0 +1,109 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T080741Z-P17-96ed869f08",
+  "event_type": "change_published",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-04T08:07:41.673411Z",
+  "related_events": [],
+  "change_id": "C-P17-e5e5bdb74b",
+  "branch": "people/P17/language-core",
+  "commit": "fc792f8acc1e9663d6de430c37725bf144ea56a8",
+  "summary": "Address review E-20261204T080151Z-P31-89aacf4cb1: narrow provisional par-to-AD rule to SMD and add source-profile coverage",
+  "base_commit": "205a183906f382732f09daf88144110c37fa6065",
+  "files_changed": [
+    "docs/ast-specification.md",
+    "docs/conversion-rules.md",
+    "docs/grammar.md",
+    "docs/limitations.md",
+    "src/converters/capabilities.ts",
+    "src/converters/conversion-model.ts",
+    "src/converters/convert.ts",
+    "src/converters/from-syntax-ast.ts",
+    "src/converters/rules.ts",
+    "src/generator/generator.ts",
+    "src/language/ast.ts",
+    "src/language/lexer.ts",
+    "src/language/parser.ts",
+    "src/language/token-types.ts",
+    "src/semantic/analyzer.ts",
+    "src/semantic/ir.ts",
+    "src/semantic/to-conversion-document.ts",
+    "src/ui/App.tsx",
+    "tests/application/workflow.test.ts",
+    "tests/converters/conversion.test.ts",
+    "tests/generator/generator.test.ts",
+    "tests/lexer/lexer.test.ts",
+    "tests/parser/parser.test.ts"
+  ],
+  "interface_changes": [
+    "Adds ContinuationChain, Fork, and Join nodes to the public syntax AST and corresponding continuation_chain, fork, and join nodes to Semantic IR and ConversionDocument.",
+    "Adds lexer/parser support for >>, fork(expr, ...), comma separators, and default join.",
+    "Only SMD-source par is provisionally transformed to AD fork/join; SD-source and AD-source par are preserved, while adjacent default AD fork/join lowers to SMD par."
+  ],
+  "tests_run": [
+    "[\"C:\\\\Users\\\\User\\\\AppData\\\\Local\\\\pipx\\\\pipx\\\\venvs\\\\groupctl\\\\Scripts\\\\python.exe\", \"scripts/install_node_dependencies.py\"]",
+    "[\"node\", \"node_modules/typescript/bin/tsc\", \"-b\", \"--pretty\", \"false\"]",
+    "[\"node\", \"node_modules/vitest/vitest.mjs\", \"run\"]",
+    "[\"node\", \"node_modules/vite/bin/vite.js\", \"build\"]"
+  ],
+  "known_issues": [
+    "The SMD par to AD fork/join mapping remains explicitly provisional pending the official course grammar and final target semantics.",
+    "Conditional join[cond], ambiguous or non-adjacent join association, and remaining SD/SMD/AD-specific grammar are unsupported."
+  ],
+  "proposed_for_integration": true,
+  "validation": {
+    "automated_result": "pass",
+    "results": [
+      {
+        "argv": [
+          "C:\\Users\\User\\AppData\\Local\\pipx\\pipx\\venvs\\groupctl\\Scripts\\python.exe",
+          "scripts/install_node_dependencies.py"
+        ],
+        "exit_code": 0,
+        "stdout": "✓ Lockfile passes supply-chain policies (verified 7d ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +44\n++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\User\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 44, reused 44, downloaded 0, added 44, done\n\ndependencies:\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ @types/react 19.3.3\n+ @types/react-dom 19.3.0\n+ @vitejs/plugin-react 6.3.0\n+ typescript 7.0.2\n+ vite 8.3.8\n+ vitest 5.1.2\n\nDone in 1.8s using pnpm v11.25.0\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/typescript/bin/tsc",
+          "-b",
+          "--pretty",
+          "false"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run"
+        ],
+        "exit_code": 0,
+        "stdout": "\n RUN  v5.1.2 C:/Users/User/AppData/Local/Temp/groupctl-test-1aoyw4bs/checkout\n\n\n Test Files  7 passed (7)\n      Tests  44 passed (44)\n   Start at  16:07:33\n   Duration  880ms (import 54%, transform 39%, tests 5%, worker 2%)\n\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vite/bin/vite.js",
+          "build"
+        ],
+        "exit_code": 0,
+        "stdout": "vite v8.3.8 building client environment for production...\ntransforming...\n✓ 27 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.55 kB │ gzip:  0.34 kB\ndist/assets/index--Z5j43dk.css    2.53 kB │ gzip:  1.13 kB\ndist/assets/index-B6TvfQMt.js   243.42 kB │ gzip: 75.62 kB\n\n✓ built in 186ms\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      }
+    ]
+  }
+}
