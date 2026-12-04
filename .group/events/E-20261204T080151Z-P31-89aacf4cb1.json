@@ -1,0 +1,22 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T080151Z-P31-89aacf4cb1",
+  "event_type": "review",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-04T08:01:51.443056Z",
+  "related_events": [
+    "E-20261204T075500Z-P17-4a454590de"
+  ],
+  "change_id": "C-P17-166cbef947",
+  "verdict": "needs_more_evidence",
+  "summary": "Implementation and automated validation are sound, but the cross-format synchronization equivalence is not sufficiently evidenced for acceptance.",
+  "issues": [
+    "The PAR-TO-AD-FORK-JOIN rule is declared for any source form and claims behavior preservation by converting par to an AD AND join. The repository still marks the official grammar and target behavior as unresolved, and the tests cover SMD-to-AD and AD-to-SMD but not SD-to-AD or the claimed source-wide semantic equivalence. Please cite the confirmed shared/course rule or explicitly narrow and label the rule as provisional, then add coverage for each supported source profile."
+  ],
+  "tests_run": [
+    "groupctl test C-P17-166cbef947: pass; 7 test files, 42 tests; typecheck and build pass."
+  ],
+  "inspected_commit": "6aa41c5274be29372d34e8d504c8947dd4f294a0",
+  "evidence": []
+}
