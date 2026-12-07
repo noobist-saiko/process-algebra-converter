@@ -119,7 +119,7 @@ function renderNode(
         const next = node.elements[index + 1];
         if (
           options.source === "AD" &&
-          options.target === "SMD" &&
+          (options.target === "SMD" || options.target === "SD") &&
           element.kind === "fork" &&
           next?.kind === "join"
         ) {
@@ -196,7 +196,7 @@ function renderNode(
         diagnostics.push(
           warning(
             "CONVERSION_FORK_REQUIRES_ADJACENT_JOIN",
-            "AD to SMD conversion currently supports only a default fork immediately followed by join in the same '>>' chain.",
+            `AD to ${options.target} conversion currently supports only a default fork immediately followed by join in the same '>>' chain.`,
             equationName,
           ),
         );
@@ -210,6 +210,16 @@ function renderNode(
         appliedRules,
       );
     case "join":
+      if (rule.action === "transform") {
+        diagnostics.push(
+          warning(
+            "CONVERSION_JOIN_REQUIRES_ADJACENT_FORK",
+            `AD to ${options.target} conversion supports a default join only when it immediately follows its fork in the same '>>' chain.`,
+            equationName,
+          ),
+        );
+        return null;
+      }
       return { text: "join", precedence: PRECEDENCE.join };
   }
 }

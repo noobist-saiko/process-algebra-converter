@@ -37,17 +37,21 @@ describe("conversion rules", () => {
     });
     expect(CAPABILITY_MATRIX.SD.AD.parallel).toEqual({
       supported: true,
-      preserves: true,
+      preserves: false,
     });
     expect(CAPABILITY_MATRIX.AD.AD.parallel).toEqual({
       supported: true,
-      preserves: true,
+      preserves: false,
     });
     expect(CAPABILITY_MATRIX.AD.SMD.fork).toEqual({
       supported: true,
       preserves: false,
     });
     expect(CAPABILITY_MATRIX.AD.SMD.join).toEqual({
+      supported: true,
+      preserves: false,
+    });
+    expect(CAPABILITY_MATRIX.AD.SD.fork).toEqual({
       supported: true,
       preserves: false,
     });
@@ -60,7 +64,7 @@ describe("conversion rules", () => {
       preserves: true,
     });
     expect(CONVERSION_RULES.map(({ id }) => id)).toContain(
-      "provisional.smd-par.to-ad.fork-join",
+      "assignment.parallel.to-ad.fork-join",
     );
   });
 
@@ -81,14 +85,14 @@ describe("conversion rules", () => {
       "System = fork(ref A, ref B) >> join >> ref Done",
     );
     expect(ad.appliedRules).toContain(
-      "provisional.smd-par.to-ad.fork-join",
+      "assignment.parallel.to-ad.fork-join",
     );
     expect(smd.reparsed).toBe(true);
     expect(ad.reparsed).toBe(true);
   });
 
   it.each(["SD", "AD"] as const)(
-    "preserves %s par when converting to AD because no cross-profile equivalence is confirmed",
+    "converts %s simple parallel behavior to an AD fork and join",
     (source) => {
       const parsed = parseProgram("System = i1 par i2");
       expect(parsed.ast).not.toBeNull();
@@ -98,11 +102,8 @@ describe("conversion rules", () => {
         { source, target: "AD" },
       );
 
-      expect(result.output).toBe("System = i1 par i2");
-      expect(result.appliedRules).toContain("core.parallel.preserve");
-      expect(result.appliedRules).not.toContain(
-        "provisional.smd-par.to-ad.fork-join",
-      );
+      expect(result.output).toBe("System = fork(i1, i2) >> join");
+      expect(result.appliedRules).toContain("assignment.parallel.to-ad.fork-join");
       expect(result.reparsed).toBe(true);
     },
   );
@@ -122,7 +123,23 @@ describe("conversion rules", () => {
       "System = ref A par ref B >> ref Done",
     );
     expect(result.appliedRules).toContain(
-      "ad.fork-join.to-smd.orthogonal-completion",
+      "assignment.ad-fork-join.to-smd.orthogonal-completion",
+    );
+    expect(result.reparsed).toBe(true);
+  });
+
+  it("lowers an adjacent default AD fork/join pair to an SD parallel fragment", () => {
+    const parsed = parseProgram("System = fork(i1, i2) >> join >> i3");
+    expect(parsed.ast).not.toBeNull();
+
+    const result = convertDocument(
+      conversionDocumentFromSyntaxAst(parsed.ast!),
+      { source: "AD", target: "SD" },
+    );
+
+    expect(result.output).toBe("System = i1 par i2 >> i3");
+    expect(result.appliedRules).toContain(
+      "assignment.ad-fork-join.to-sd.parallel-fragment",
     );
     expect(result.reparsed).toBe(true);
   });
