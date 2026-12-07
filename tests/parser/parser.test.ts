@@ -196,6 +196,75 @@ describe("parser", () => {
     });
   });
 
+  it("parses basic guard and pre/post wrapper metadata without flattening it", () => {
+    const result = parseProgram(
+      'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate, smd: Calculating]) strict ©',
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations[0].expression).toMatchObject({
+      kind: "Sequence",
+      elements: [
+        {
+          kind: "AugmentedInteraction",
+          name: "Calculate",
+          metadata: {
+            condition: { guard: "i < 3" },
+            wrapper: { pre: "i = 0", post: "i++" },
+            behavior: { name: "Calculate", smdName: "Calculating" },
+          },
+        },
+        { kind: "Continuation", marker: "©" },
+      ],
+    });
+  });
+
+  it("parses behavior signatures and named behavior references", () => {
+    const result = parseProgram(
+      "Call = (-, -, behavior[D.h(In: x; Out: y)])\nUse = (-, -, name[Payment], behavior[ref ProcessPayment])",
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations.map((equation) => equation.expression)).toMatchObject([
+      {
+        kind: "AugmentedInteraction",
+        metadata: { behavior: { specification: "D . h ( In : x ; Out : y )" } },
+      },
+      {
+        kind: "AugmentedInteraction",
+        metadata: {
+          behavior: {
+            name: "Payment",
+            specification: "ref ProcessPayment",
+            reference: "ProcessPayment",
+          },
+        },
+      },
+    ]);
+  });
+
+  it("distinguishes continuation and terminal markers", () => {
+    const result = parseProgram("Continue = C alt ©\nStop = 0 alt ◉");
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations.map((equation) => equation.expression)).toMatchObject([
+      {
+        kind: "Alternative",
+        branches: [
+          { kind: "Continuation", marker: "C" },
+          { kind: "Continuation", marker: "©" },
+        ],
+      },
+      {
+        kind: "Alternative",
+        branches: [
+          { kind: "Terminal", marker: "0" },
+          { kind: "Terminal", marker: "◉" },
+        ],
+      },
+    ]);
+  });
+
   it("reports a missing operand after an operator", () => {
     const result = parseProgram("A = i1 alt");
 

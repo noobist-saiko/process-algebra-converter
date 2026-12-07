@@ -24,15 +24,19 @@
 - Convert common constructs among SD, SMD, and AD profiles.
 - Connect the editor, syntax check, conversion actions, diagnostics, and output.
 
-## Milestone 4: Specialized conversions
+## Milestone 4: Assignment-scoped conversions
 
-- AD interruptible regions and fork/join.
-- SMD composite states, pseudostates, and orthogonal regions.
-- SD weak sequencing and combined fragments.
-- Trace classifications such as `neg` and `assert`.
+- Strict sequence, guarded alternative, and explicit optional bypass.
+- Simple closed parallel behavior with one shared continuation.
+- Named references and simple nested regions.
+- Basic guard and pre/post wrapper preservation for SMD and AD.
+- Continuation/terminal identity (`C`/`©` versus `0`/`◉`).
+- Explicit unsupported diagnostics for advanced constructs.
 
 ## Milestone 5: Final verification
 
 - Complete unit and integration tests.
+- Demonstrate all six directed conversions for required cases 1-6.
+- Demonstrate representative SMD → AD → SMD and SD → SMD → SD round trips.
 - Document limitations.
 - Review, integrate, test, and obtain human final confirmation.

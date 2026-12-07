@@ -101,6 +101,25 @@ describe("lexer", () => {
     });
   });
 
+  it("recognizes assignment-scoped augmented interactions and terminal markers", () => {
+    const result = lex(
+      'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate]) strict ©\nStop = ◉',
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.tokens.map(({ type }) => type)).toEqual(
+      expect.arrayContaining([
+        TOKEN_TYPES.guard,
+        TOKEN_TYPES.pre,
+        TOKEN_TYPES.post,
+        TOKEN_TYPES.name,
+        TOKEN_TYPES.strict,
+        TOKEN_TYPES.continuationSymbol,
+        TOKEN_TYPES.terminal,
+      ]),
+    );
+  });
+
   it("reports unexpected characters without hiding their location", () => {
     const result = lex("A = i1 @ C");
 

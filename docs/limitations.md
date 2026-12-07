@@ -16,6 +16,16 @@ Record unsupported constructs and incomplete semantic transformations here. The 
   `neg`/`assert`, and interruptible regions as typed extension payloads. The
   converter still reports them as unsupported until Member C registers an
   evidence-backed target rule; no approximation is emitted silently.
+- The current assignment explicitly excludes cross-diagram conversion of
+  `seq`, `neg`, `assert`, interrupts, conditional joins, advanced events,
+  history, and specialized pseudostates. Recognition is retained so these
+  requests can fail safely with an unsupported diagnostic.
+- Basic guards and quoted pre/post wrapper code are preserved. The complete
+  trigger grammar and arbitrary executable-code grammar are not implemented.
+- This repository produces validated process-algebra target representations.
+  It does not contain the three external professional diagram renderers needed
+  to open converted UML diagrams in separate windows; that integration requires
+  the unified application and its renderer data contracts.
 - Semantic completeness and reference resolution are connected through Member
   B's `provideConversionDocument`. The syntax-only adapter remains available for
   isolated converter use and marks those states as unknown; the application

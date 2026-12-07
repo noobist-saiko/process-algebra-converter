@@ -1,4 +1,11 @@
-import type { Diagnostic, DiagramType, SourceSpan, ValidationStatus } from "../shared/types";
+import type {
+  AugmentedInteractionMetadata,
+  Diagnostic,
+  DiagramType,
+  SourceSpan,
+  RegionAttributeData,
+  ValidationStatus,
+} from "../shared/types";
 
 export type SemanticResolution = "resolved" | "unresolved";
 
@@ -40,8 +47,19 @@ export type SemanticExtensionPayload =
     };
 
 export type SemanticExpr =
-  | { kind: "interaction"; name: string; span?: SourceSpan }
-  | { kind: "continuation"; resolution: SemanticResolution; span?: SourceSpan }
+  | {
+      kind: "interaction";
+      name: string;
+      metadata?: AugmentedInteractionMetadata;
+      span?: SourceSpan;
+    }
+  | {
+      kind: "continuation";
+      marker?: "C" | "©";
+      resolution: SemanticResolution;
+      span?: SourceSpan;
+    }
+  | { kind: "terminal"; marker: "0" | "◉"; span?: SourceSpan }
   | {
       kind: "reference";
       target: string;
@@ -53,6 +71,12 @@ export type SemanticExpr =
   | { kind: "continuation_chain"; elements: SemanticExpr[]; span?: SourceSpan }
   | { kind: "alternative"; branches: SemanticExpr[]; span?: SourceSpan }
   | { kind: "parallel"; branches: SemanticExpr[]; span?: SourceSpan }
+  | {
+      kind: "region";
+      attributes: RegionAttributeData[];
+      expression: SemanticExpr;
+      span?: SourceSpan;
+    }
   | { kind: "fork"; branches: SemanticExpr[]; span?: SourceSpan }
   | { kind: "join"; span?: SourceSpan }
   | {

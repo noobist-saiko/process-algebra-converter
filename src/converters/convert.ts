@@ -3,6 +3,10 @@ import type { Diagnostic, DiagramType } from "../shared/types";
 import type { ConversionResult } from "../application/result-types";
 import type { ConversionDocument, ProcessNode } from "./conversion-model";
 import { findConversionRule } from "./rules";
+import {
+  formatAugmentedInteraction,
+  formatRegionAttributes,
+} from "../shared/format-augmented-interaction";
 
 interface ConvertOptions {
   source: DiagramType;
@@ -18,9 +22,11 @@ const PRECEDENCE: Record<ProcessNode["kind"], number> = {
   continuation_chain: 0,
   alternative: 1,
   parallel: 2,
+  region: 4,
   sequence: 3,
   interaction: 4,
   continuation: 4,
+  terminal: 4,
   reference: 4,
   fork: 4,
   join: 4,
@@ -79,7 +85,12 @@ function renderNode(
 
   switch (node.kind) {
     case "interaction":
-      return { text: node.name, precedence: PRECEDENCE.interaction };
+      return {
+        text: node.metadata
+          ? formatAugmentedInteraction(node.metadata)
+          : node.name,
+        precedence: PRECEDENCE.interaction,
+      };
     case "continuation":
       if (node.resolution !== "resolved") {
         diagnostics.push(
@@ -94,7 +105,12 @@ function renderNode(
           ),
         );
       }
-      return { text: "C", precedence: PRECEDENCE.continuation };
+      return {
+        text: node.marker ?? "C",
+        precedence: PRECEDENCE.continuation,
+      };
+    case "terminal":
+      return { text: node.marker, precedence: PRECEDENCE.terminal };
     case "reference":
       if (node.resolution !== "resolved") {
         diagnostics.push(
@@ -191,6 +207,20 @@ function renderNode(
         diagnostics,
         appliedRules,
       );
+    case "region": {
+      const expression = renderNode(
+        node.expression,
+        options,
+        equationName,
+        diagnostics,
+        appliedRules,
+      );
+      if (!expression) return null;
+      return {
+        text: `([${formatRegionAttributes(node.attributes)}]: ${expression.text})`,
+        precedence: PRECEDENCE.region,
+      };
+    }
     case "fork":
       if (rule.action === "transform") {
         diagnostics.push(

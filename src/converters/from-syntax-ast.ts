@@ -8,8 +8,20 @@ function toProcessNode(node: ExpressionNode): ProcessNode {
   switch (node.kind) {
     case "Interaction":
       return { kind: "interaction", name: node.name };
+    case "AugmentedInteraction":
+      return {
+        kind: "interaction",
+        name: node.name,
+        metadata: node.metadata,
+      };
     case "Continuation":
-      return { kind: "continuation", resolution: "unknown" };
+      return {
+        kind: "continuation",
+        marker: node.marker ?? "C",
+        resolution: "unknown",
+      };
+    case "Terminal":
+      return { kind: "terminal", marker: node.marker };
     case "Reference":
       return {
         kind: "reference",
@@ -43,20 +55,15 @@ function toProcessNode(node: ExpressionNode): ProcessNode {
       return { kind: "join" };
     case "Region":
       return {
-        kind: "extension",
-        construct: "region",
-        sourceForm: "SMD",
-        payload: {
-          construct: "region",
-          attributes: node.attributes.map((attribute) => {
-            switch (attribute.kind) {
-              case "name": return { kind: "name" as const, value: attribute.value };
-              case "defer": return { kind: "defer" as const, events: attribute.events };
-              case "invariant": return { kind: "invariant" as const, condition: attribute.condition };
-            }
-          }),
-          expression: toProcessNode(node.expression),
-        },
+        kind: "region",
+        attributes: node.attributes.map((attribute) => {
+          switch (attribute.kind) {
+            case "name": return { kind: "name" as const, value: attribute.value };
+            case "defer": return { kind: "defer" as const, events: attribute.events };
+            case "invariant": return { kind: "invariant" as const, condition: attribute.condition };
+          }
+        }),
+        expression: toProcessNode(node.expression),
       };
     case "Pseudostate":
       return {

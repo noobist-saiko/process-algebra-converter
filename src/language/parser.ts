@@ -1,6 +1,7 @@
 import type { Diagnostic, SourceSpan } from "../shared/types";
 import type {
   AlternativeNode,
+  AugmentedInteractionNode,
   ContinuationChainNode,
   EquationNode,
   ExpressionNode,
@@ -209,7 +210,7 @@ class Parser {
     if (!first) return null;
 
     const elements: ExpressionNode[] = [first];
-    while (this.match(TOKEN_TYPES.dot)) {
+    while (this.match(TOKEN_TYPES.dot) || this.match(TOKEN_TYPES.strict)) {
       const operator = this.previous();
       if (!this.canStartPrimary(this.peek().type)) {
         this.reportMissingOperand(operator);
@@ -233,7 +234,10 @@ class Parser {
     const first = this.parsePrimary();
     if (!first || !this.check(TOKEN_TYPES.seq)) return first;
 
-    if (first.kind !== "Interaction") {
+    if (
+      first.kind !== "Interaction" &&
+      first.kind !== "AugmentedInteraction"
+    ) {
       this.report(
         "PARSE_EXPECTED_WEAK_INTERACTION",
         "Weak sequencing 'seq' accepts interactions on both sides.",
@@ -245,24 +249,38 @@ class Parser {
     const interactions = [first];
     while (this.match(TOKEN_TYPES.seq)) {
       const operator = this.previous();
-      if (!this.check(TOKEN_TYPES.identifier)) {
-        this.reportMissingOperand(operator);
+      if (!this.canStartInteraction(this.peek())) {
+        if (
+          (this.peek().type === TOKEN_TYPES.identifier &&
+            this.peek().lexeme === "C") ||
+          this.peek().type === TOKEN_TYPES.continuationSymbol ||
+          this.peek().type === TOKEN_TYPES.terminal ||
+          this.peek().type === TOKEN_TYPES.numberLiteral
+        ) {
+          this.report(
+            "PARSE_EXPECTED_WEAK_INTERACTION",
+            "Weak sequencing 'seq' requires an interaction.",
+            this.peek(),
+          );
+        } else {
+          this.reportMissingOperand(operator);
+        }
         return null;
       }
-      const token = this.advance();
-      if (token.lexeme === "C") {
+      const interaction = this.parsePrimary();
+      if (
+        !interaction ||
+        (interaction.kind !== "Interaction" &&
+          interaction.kind !== "AugmentedInteraction")
+      ) {
         this.report(
           "PARSE_EXPECTED_WEAK_INTERACTION",
-          "Weak sequencing 'seq' requires an interaction, not continuation 'C'.",
-          token,
+          "Weak sequencing 'seq' requires an interaction.",
+          this.previous(),
         );
         return null;
       }
-      interactions.push({
-        kind: "Interaction",
-        name: token.lexeme,
-        span: token.span,
-      });
+      interactions.push(interaction);
     }
 
     const node: WeakSequenceNode = {
@@ -285,9 +303,27 @@ class Parser {
     if (this.match(TOKEN_TYPES.identifier)) {
       const token = this.previous();
       if (token.lexeme === "C") {
-        return { kind: "Continuation", span: token.span };
+        return { kind: "Continuation", marker: "C", span: token.span };
       }
       return { kind: "Interaction", name: token.lexeme, span: token.span };
+    }
+
+    if (this.match(TOKEN_TYPES.continuationSymbol)) {
+      const token = this.previous();
+      return { kind: "Continuation", marker: "©", span: token.span };
+    }
+
+    if (
+      this.check(TOKEN_TYPES.numberLiteral) &&
+      this.peek().lexeme === "0"
+    ) {
+      const token = this.advance();
+      return { kind: "Terminal", marker: "0", span: token.span };
+    }
+
+    if (this.match(TOKEN_TYPES.terminal)) {
+      const token = this.previous();
+      return { kind: "Terminal", marker: "◉", span: token.span };
     }
 
     if (this.match(TOKEN_TYPES.ref)) {
@@ -388,6 +424,10 @@ class Parser {
     if (this.match(TOKEN_TYPES.leftParen)) {
       const leftParen = this.previous();
 
+      if (this.isAugmentedInteractionStart(this.peek())) {
+        return this.parseAugmentedInteraction(leftParen);
+      }
+
       if (this.match(TOKEN_TYPES.leftBracket)) {
         return this.parseRegion(leftParen);
       }
@@ -441,6 +481,222 @@ class Parser {
       this.peek(),
     );
     return null;
+  }
+
+  private parseAugmentedInteraction(
+    leftParen: Token,
+  ): AugmentedInteractionNode | null {
+    let condition: AugmentedInteractionNode["metadata"]["condition"] = null;
+    if (this.matchLexeme("-")) {
+      // Explicitly absent condition.
+    } else if (this.match(TOKEN_TYPES.guard)) {
+      const guard = this.parseBracketText("guard");
+      if (guard === null) return null;
+      condition = { guard };
+    } else {
+      this.report(
+        "PARSE_EXPECTED_INTERACTION_CONDITION",
+        "Expected '-' or guard[condition] as the augmented-interaction condition.",
+        this.peek(),
+      );
+      return null;
+    }
+
+    if (!this.match(TOKEN_TYPES.comma)) {
+      this.report(
+        "PARSE_EXPECTED_INTERACTION_SEPARATOR",
+        "Expected ',' after the augmented-interaction condition.",
+        this.peek(),
+      );
+      return null;
+    }
+
+    let wrapper: AugmentedInteractionNode["metadata"]["wrapper"] = null;
+    if (this.matchLexeme("-")) {
+      // Explicitly absent wrapper.
+    } else {
+      const parsedWrapper: NonNullable<
+        AugmentedInteractionNode["metadata"]["wrapper"]
+      > = {};
+      if (this.match(TOKEN_TYPES.pre)) {
+        const pre = this.parseCodeString("pre");
+        if (pre === null) return null;
+        parsedWrapper.pre = pre;
+      }
+      if (this.match(TOKEN_TYPES.post)) {
+        const post = this.parseCodeString("post");
+        if (post === null) return null;
+        parsedWrapper.post = post;
+      }
+      if (parsedWrapper.pre === undefined && parsedWrapper.post === undefined) {
+        this.report(
+          "PARSE_EXPECTED_INTERACTION_WRAPPER",
+          "Expected '-', pre[code], post[code], or both wrapper fields.",
+          this.peek(),
+        );
+        return null;
+      }
+      wrapper = parsedWrapper;
+    }
+
+    if (!this.match(TOKEN_TYPES.comma)) {
+      this.report(
+        "PARSE_EXPECTED_INTERACTION_SEPARATOR",
+        "Expected ',' after the augmented-interaction wrapper.",
+        this.peek(),
+      );
+      return null;
+    }
+
+    const behavior: AugmentedInteractionNode["metadata"]["behavior"] = {};
+    if (this.match(TOKEN_TYPES.name)) {
+      if (!this.match(TOKEN_TYPES.leftBracket)) {
+        this.report(
+          "PARSE_EXPECTED_LEFT_BRACKET",
+          "Expected '[' after 'name'.",
+          this.peek(),
+        );
+        return null;
+      }
+      const nameToken = this.peek();
+      if (
+        !this.match(TOKEN_TYPES.identifier) &&
+        !this.match(TOKEN_TYPES.stringLiteral)
+      ) {
+        this.report(
+          "PARSE_EXPECTED_INTERACTION_NAME",
+          "Expected an interaction name in name[...].",
+          this.peek(),
+        );
+        return null;
+      }
+      behavior.name = this.tokenText(this.previous());
+      if (this.match(TOKEN_TYPES.comma)) {
+        if (!this.match(TOKEN_TYPES.smd) || !this.match(TOKEN_TYPES.colon)) {
+          this.report(
+            "PARSE_EXPECTED_SMD_NAME",
+            "Expected 'smd: name' after the interaction name.",
+            this.peek(),
+          );
+          return null;
+        }
+        if (
+          !this.match(TOKEN_TYPES.identifier) &&
+          !this.match(TOKEN_TYPES.stringLiteral)
+        ) {
+          this.report(
+            "PARSE_EXPECTED_SMD_NAME",
+            "Expected a state-machine display name after 'smd:'.",
+            this.peek(),
+          );
+          return null;
+        }
+        behavior.smdName = this.tokenText(this.previous());
+      }
+      if (!this.match(TOKEN_TYPES.rightBracket)) {
+        this.report(
+          "PARSE_EXPECTED_RIGHT_BRACKET",
+          "Expected ']' after the interaction name.",
+          this.peek(),
+        );
+        return null;
+      }
+      if (this.match(TOKEN_TYPES.comma)) {
+        if (!this.match(TOKEN_TYPES.behavior)) {
+          this.report(
+            "PARSE_EXPECTED_BEHAVIOR",
+            "Expected behavior[...] after the name field.",
+            this.peek(),
+          );
+          return null;
+        }
+        const specification = this.parseBracketText("behavior");
+        if (specification === null) return null;
+        behavior.specification = specification;
+        const reference = /^ref\s+([A-Za-z_][A-Za-z0-9_]*)$/.exec(
+          specification,
+        );
+        if (reference) behavior.reference = reference[1];
+      }
+    } else if (this.match(TOKEN_TYPES.behavior)) {
+      const specification = this.parseBracketText("behavior");
+      if (specification === null) return null;
+      behavior.specification = specification;
+      const reference = /^ref\s+([A-Za-z_][A-Za-z0-9_]*)$/.exec(
+        specification,
+      );
+      if (reference) behavior.reference = reference[1];
+    } else {
+      this.report(
+        "PARSE_EXPECTED_BEHAVIOR",
+        "Expected name[...] or behavior[...] in the augmented-interaction behavior field.",
+        this.peek(),
+      );
+      return null;
+    }
+
+    const end = this.closeParen(
+      "Expected ')' to close the augmented interaction.",
+      this.previous().span,
+    );
+    const displayName =
+      behavior.name ?? behavior.smdName ?? behavior.specification ?? "interaction";
+    return {
+      kind: "AugmentedInteraction",
+      name: displayName,
+      metadata: { condition, wrapper, behavior },
+      span: mergeSpans(leftParen.span, end),
+    };
+  }
+
+  private parseCodeString(owner: "pre" | "post"): string | null {
+    if (!this.match(TOKEN_TYPES.leftBracket)) {
+      this.report(
+        "PARSE_EXPECTED_LEFT_BRACKET",
+        `Expected '[' after '${owner}'.`,
+        this.peek(),
+      );
+      return null;
+    }
+    if (!this.match(TOKEN_TYPES.stringLiteral)) {
+      this.report(
+        "PARSE_EXPECTED_CODE_STRING",
+        `Expected a quoted code string in ${owner}[...].`,
+        this.peek(),
+      );
+      return null;
+    }
+    const value = this.tokenText(this.previous());
+    if (!this.match(TOKEN_TYPES.rightBracket)) {
+      this.report(
+        "PARSE_EXPECTED_RIGHT_BRACKET",
+        `Expected ']' after the ${owner} code string.`,
+        this.peek(),
+      );
+      return null;
+    }
+    return value;
+  }
+
+  private tokenText(token: Token): string {
+    if (token.type !== TOKEN_TYPES.stringLiteral) return token.lexeme;
+    try {
+      return JSON.parse(token.lexeme) as string;
+    } catch {
+      return token.lexeme.slice(1, -1);
+    }
+  }
+
+  private isAugmentedInteractionStart(token: Token): boolean {
+    return token.type === TOKEN_TYPES.guard || token.lexeme === "-";
+  }
+
+  private canStartInteraction(token: Token): boolean {
+    return (
+      (token.type === TOKEN_TYPES.identifier && token.lexeme !== "C") ||
+      (token.type === TOKEN_TYPES.leftParen &&
+        this.isAugmentedInteractionStart(this.tokens[this.index + 1]))
+    );
   }
 
   private parsePseudostate(pseudoToken: Token): PseudostateNode | null {
@@ -678,6 +934,9 @@ class Parser {
       type === TOKEN_TYPES.fork ||
       type === TOKEN_TYPES.join ||
       type === TOKEN_TYPES.pseudo ||
+      type === TOKEN_TYPES.continuationSymbol ||
+      type === TOKEN_TYPES.terminal ||
+      type === TOKEN_TYPES.numberLiteral ||
       type === TOKEN_TYPES.leftParen
     );
   }
@@ -696,6 +955,12 @@ class Parser {
 
   private match(type: TokenType): boolean {
     if (!this.check(type)) return false;
+    this.advance();
+    return true;
+  }
+
+  private matchLexeme(lexeme: string): boolean {
+    if (this.peek().lexeme !== lexeme) return false;
     this.advance();
     return true;
   }

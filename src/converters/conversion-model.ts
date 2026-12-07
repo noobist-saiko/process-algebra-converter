@@ -1,4 +1,9 @@
-import type { Diagnostic, DiagramType } from "../shared/types";
+import type {
+  AugmentedInteractionMetadata,
+  Diagnostic,
+  DiagramType,
+  RegionAttributeData,
+} from "../shared/types";
 
 /**
  * Consumer-facing semantic model required by the converter.
@@ -36,8 +41,17 @@ export type ExtensionPayload =
     };
 
 export type ProcessNode =
-  | { kind: "interaction"; name: string }
-  | { kind: "continuation"; resolution: ReferenceResolution }
+  | {
+      kind: "interaction";
+      name: string;
+      metadata?: AugmentedInteractionMetadata;
+    }
+  | {
+      kind: "continuation";
+      marker?: "C" | "©";
+      resolution: ReferenceResolution;
+    }
+  | { kind: "terminal"; marker: "0" | "◉" }
   | {
       kind: "reference";
       target: string;
@@ -47,6 +61,11 @@ export type ProcessNode =
   | { kind: "continuation_chain"; elements: ProcessNode[] }
   | { kind: "alternative"; branches: ProcessNode[] }
   | { kind: "parallel"; branches: ProcessNode[] }
+  | {
+      kind: "region";
+      attributes: RegionAttributeData[];
+      expression: ProcessNode;
+    }
   | { kind: "fork"; branches: ProcessNode[] }
   | { kind: "join" }
   | {

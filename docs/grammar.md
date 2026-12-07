@@ -1,17 +1,18 @@
 # Process Algebra Grammar
 
-> Status: the shared-conversation grammar for the specialized subset below is
-> implemented. Target-specific lowering semantics remain provisional and must
-> still report unsupported cases honestly.
+> Status: aligned with the current teacher-provided working grammar for the
+> assignment subset. Recognition of an advanced construct does not imply that
+> its cross-diagram conversion is supported.
 
 The initial parser implements only the constructs explicitly demonstrated by the current assignment. This is a replaceable baseline, not a claim that the full course grammar has been recovered.
 
 ## Provisional lexical rules
 
 - Identifiers begin with an ASCII letter or underscore and continue with ASCII letters, digits, or underscores.
-- `alt`, `par`, `seq`, `ref`, `fork`, `join`, `pseudo`, `neg`, `assert`,
-  `interrupt`, `defer`, and `invariant` are case-sensitive reserved keywords.
-- `C` is a continuation when it appears as a primary expression.
+- Keywords are case-sensitive. The required subset includes `alt`, `par`,
+  `strict`, `ref`, `fork`, `join`, `guard`, `pre`, `post`, `name`, and
+  `behavior`; advanced recognized syntax uses additional reserved words.
+- `C` and `©` are continuations. `0` and `◉` are terminal forms.
 - Each equation currently occupies one logical line.
 - Spaces, tabs, and blank lines are ignored outside tokens.
 - Comments and Unicode identifiers are not defined until the official grammar confirms them.
@@ -25,10 +26,13 @@ expression    = continuation-chain ;
 continuation-chain = alternative, { ">>", alternative } ;
 alternative   = parallel, { "alt", parallel } ;
 parallel      = sequence, { "par", sequence } ;
-sequence      = primary, { ".", primary } ;
+sequence      = primary, { ( "." | "strict" ), primary } ;
 weak-sequence = interaction, "seq", interaction, { "seq", interaction } ;
 primary       = identifier
               | "C"
+              | "©"
+              | "0"
+              | "◉"
               | "ref", identifier
               | "fork", "(", expression, ",", expression, { ",", expression }, ")"
               | "join"
@@ -42,6 +46,16 @@ primary       = identifier
                   { ",", interrupt-handler }, "]", ":", expression, ")"
               | "(", expression, ")" ;
 interaction   = identifier - "C" ;
+interaction   = "(", interaction-condition, ",", interaction-wrapper,
+                  ",", interaction-behavior, ")" ;
+interaction-condition = "-" | "guard", "[", condition, "]" ;
+interaction-wrapper = "-"
+                    | [ "pre", "[", string, "]" ],
+                      [ "post", "[", string, "]" ] ;
+interaction-behavior = "name", "[", name,
+                         [ ",", "smd", ":", name ], "]",
+                         [ ",", "behavior", "[", behavior-spec, "]" ]
+                     | "behavior", "[", behavior-spec, "]" ;
 region-attributes = region-attribute, { ",", region-attribute } ;
 region-attribute = string
                  | "defer", "[", identifier, { ",", identifier }, "]"
@@ -52,7 +66,7 @@ interrupt-handler = identifier, ":", expression ;
 `condition` is currently retained as normalized token text. Its internal
 expression language remains delegated to the official condition grammar.
 
-The shared design establishes these structural meanings:
+The current assignment establishes these structural meanings:
 
 - `seq` is SD weak sequencing.
 - `([]: expression)` explicitly creates an unnamed SMD region;
@@ -63,6 +77,10 @@ The shared design establishes these structural meanings:
   asserted and retains its condition.
 - `interrupt[...]` records an AD interruptible body plus cancellation/handler
   paths. Its target-specific lowering still requires a documented rule.
+- Guard and pre/post wrapper fields are structured interaction metadata and
+  survive the required SMD/AD conversions.
+- A simple region is first-class shared structure and remains identifiable in
+  every required target representation.
 
 The provisional precedence, from strongest to weakest, is:
 
@@ -75,19 +93,10 @@ The provisional precedence, from strongest to weakest, is:
 
 All four infix operators are provisionally left-associative and are represented as flat n-ary AST nodes.
 
-## Required official decisions
+## Outside the current conversion scope
 
-Before extending the parser, the team must obtain and record:
-
-- The complete grammar productions
-- Confirmed precedence and associativity
-- Interaction syntax and identifier character set
-- Whether expressions may span multiple lines
-- Comment and separator rules
-- The complete condition grammar and conditional-join syntax
-- Remaining SD-, SMD-, and AD-specific constructs (`opt`, `critical`,
-  `break`, `ignore`, `consider`, `loop`, entry/exit/do, and activity attributes)
-- Continuation and recursive-reference rules
-- Valid examples and invalid counterexamples
-
-Any uncertain rule must be raised as a group question rather than silently guessed.
+The complete trigger/condition language, advanced combined fragments,
+interrupt/catch/accept behavior, conditional joins, activity token semantics,
+history, specialized pseudostates, and full entry/exit/do semantics remain
+outside this task. The parser may retain some of this syntax, but the converter
+must reject unsupported transformations explicitly.

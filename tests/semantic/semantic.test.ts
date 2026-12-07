@@ -241,41 +241,36 @@ describe("semantic analyzer", () => {
     const document = toConversionDocument(semantic);
 
     expect(document.equations[0].expression).toMatchObject({
-      kind: "extension",
-      construct: "region",
-      sourceForm: "SMD",
-      payload: {
-        construct: "region",
-        attributes: [{ kind: "name", value: "Active" }],
-        expression: {
-          kind: "parallel",
-          branches: [
-            {
-              kind: "extension",
-              construct: "weak_sequence",
-              sourceForm: "SD",
+      kind: "region",
+      attributes: [{ kind: "name", value: "Active" }],
+      expression: {
+        kind: "parallel",
+        branches: [
+          {
+            kind: "extension",
+            construct: "weak_sequence",
+            sourceForm: "SD",
+          },
+          {
+            kind: "extension",
+            construct: "pseudostate",
+            sourceForm: "SMD",
+            payload: {
+              branches: [
+                {
+                  kind: "extension",
+                  construct: "combined_fragment",
+                  payload: { traceClassification: "negative" },
+                },
+                {
+                  kind: "extension",
+                  construct: "combined_fragment",
+                  payload: { traceClassification: "asserted", guard: "ok" },
+                },
+              ],
             },
-            {
-              kind: "extension",
-              construct: "pseudostate",
-              sourceForm: "SMD",
-              payload: {
-                branches: [
-                  {
-                    kind: "extension",
-                    construct: "combined_fragment",
-                    payload: { traceClassification: "negative" },
-                  },
-                  {
-                    kind: "extension",
-                    construct: "combined_fragment",
-                    payload: { traceClassification: "asserted", guard: "ok" },
-                  },
-                ],
-              },
-            },
-          ],
-        },
+          },
+        ],
       },
     });
   });
@@ -301,6 +296,31 @@ describe("semantic analyzer", () => {
         ],
         body: { kind: "interaction", name: "work" },
       },
+    });
+  });
+
+  it("preserves augmented interaction metadata and terminal identity", () => {
+    const document = toConversionDocument(
+      analyzeProgram(
+        mustParse(
+          'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate]) . 0',
+        ),
+      ),
+    );
+
+    expect(document.equations[0].expression).toMatchObject({
+      kind: "sequence",
+      elements: [
+        {
+          kind: "interaction",
+          name: "Calculate",
+          metadata: {
+            condition: { guard: "i < 3" },
+            wrapper: { pre: "i = 0", post: "i++" },
+          },
+        },
+        { kind: "terminal", marker: "0" },
+      ],
     });
   });
 });

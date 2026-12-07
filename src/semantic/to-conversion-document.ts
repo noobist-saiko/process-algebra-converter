@@ -9,9 +9,19 @@ import type { SemanticExpr, SemanticProgram } from "./ir";
 function toProcessNode(expr: SemanticExpr): ProcessNode {
   switch (expr.kind) {
     case "interaction":
-      return { kind: "interaction", name: expr.name };
+      return {
+        kind: "interaction",
+        name: expr.name,
+        ...(expr.metadata !== undefined ? { metadata: expr.metadata } : {}),
+      };
     case "continuation":
-      return { kind: "continuation", resolution: expr.resolution };
+      return {
+        kind: "continuation",
+        marker: expr.marker ?? "C",
+        resolution: expr.resolution,
+      };
+    case "terminal":
+      return { kind: "terminal", marker: expr.marker };
     case "reference":
       return {
         kind: "reference",
@@ -37,6 +47,12 @@ function toProcessNode(expr: SemanticExpr): ProcessNode {
       return {
         kind: "parallel",
         branches: expr.branches.map(toProcessNode),
+      };
+    case "region":
+      return {
+        kind: "region",
+        attributes: expr.attributes,
+        expression: toProcessNode(expr.expression),
       };
     case "fork":
       return {

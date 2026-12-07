@@ -1,5 +1,9 @@
 # Student Group Assignment: Process Algebra Parser and Converter
 
+> Current Task 2 scope: implement only the confirmed conversion subset from the
+> teacher's Process-Algebra Conversion Between Behavioral Diagrams handout.
+> Advanced cross-diagram conversions are explicitly excluded.
+
 ## Objective
 
 Build a browser-based application that reads, validates, and converts process algebra equations between Sequence Diagram (SD), State Machine Diagram (SMD), and Activity Diagram (AD) forms.
@@ -37,3 +41,25 @@ The application produces process algebra equations and diagnostics. It does not 
 ## Design constraint
 
 Use one parser and one common semantic representation, followed by target-specific transformation and output procedures. Do not build three unrelated converters.
+
+## Current required conversion subset
+
+1. Strict sequencing using `.`, `strict`, and `>>`.
+2. Guarded alternatives without introducing implicit skip behavior.
+3. Optional behavior represented by an explicit continuation branch.
+4. Simple closed parallel behavior with one shared continuation.
+5. Named `ref A` references that remain identifiable and are not inlined.
+6. Simple nested regions built from supported constructs.
+7. Basic guard and pre/post wrapper metadata for SMD and AD.
+8. Correct distinction between continuation (`C`/`©`) and terminal (`0`/`◉`) forms.
+
+The six directed conversions among SMD, AD, and SD are required for cases 1-6.
+Guard/wrapper conversion is required for SMD to AD and AD to SMD.
+
+## Explicitly unsupported conversion scope
+
+The current task does not require cross-diagram lowering for `seq`, `neg`,
+`assert`, interrupt/accept/catch regions, conditional joins, advanced loop or
+event handling, specialized pseudostates, object flows, or the complete UML
+final-node distinctions. These constructs must never be silently discarded;
+the application reports the requested conversion as unsupported.

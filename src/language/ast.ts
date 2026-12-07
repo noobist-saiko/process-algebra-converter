@@ -1,4 +1,7 @@
-import type { SourceSpan } from "../shared/types";
+import type {
+  AugmentedInteractionMetadata,
+  SourceSpan,
+} from "../shared/types";
 
 interface AstNodeBase {
   kind: string;
@@ -22,8 +25,21 @@ export interface InteractionNode extends AstNodeBase {
   name: string;
 }
 
+export interface AugmentedInteractionNode extends AstNodeBase {
+  kind: "AugmentedInteraction";
+  /** Stable display identity used when a target needs an action/message label. */
+  name: string;
+  metadata: AugmentedInteractionMetadata;
+}
+
 export interface ContinuationNode extends AstNodeBase {
   kind: "Continuation";
+  marker?: "C" | "©";
+}
+
+export interface TerminalNode extends AstNodeBase {
+  kind: "Terminal";
+  marker: "0" | "◉";
 }
 
 export interface ReferenceNode extends AstNodeBase {
@@ -40,7 +56,7 @@ export interface SequenceNode extends AstNodeBase {
 /** SD weak sequencing: ordering is constrained per participating lifeline. */
 export interface WeakSequenceNode extends AstNodeBase {
   kind: "WeakSequence";
-  interactions: InteractionNode[];
+  interactions: Array<InteractionNode | AugmentedInteractionNode>;
 }
 
 export interface ContinuationChainNode extends AstNodeBase {
@@ -124,7 +140,9 @@ export interface InterruptRegionNode extends AstNodeBase {
 
 export type ExpressionNode =
   | InteractionNode
+  | AugmentedInteractionNode
   | ContinuationNode
+  | TerminalNode
   | ReferenceNode
   | SequenceNode
   | WeakSequenceNode

@@ -225,6 +225,46 @@ describe("conversion rules", () => {
   });
 
   it.each([
+    ["SMD", "AD"],
+    ["AD", "SMD"],
+  ] as const)(
+    "preserves guard and pre/post wrapper metadata from %s to %s",
+    (source, target) => {
+      const parsed = parseProgram(
+        'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate]) . 0',
+      );
+      expect(parsed.ast).not.toBeNull();
+
+      const result = convertDocument(
+        conversionDocumentFromSyntaxAst(parsed.ast!),
+        { source, target },
+      );
+
+      expect(result.output).toBe(
+        'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate]) . 0',
+      );
+      expect(result.reparsed).toBe(true);
+    },
+  );
+
+  it("preserves simple hierarchy and terminal versus continuation markers", () => {
+    const parsed = parseProgram(
+      'System = (["Nested"]: (i1 . C) alt 0) >> (i2 . ©)',
+    );
+    expect(parsed.ast).not.toBeNull();
+
+    const result = convertDocument(
+      conversionDocumentFromSyntaxAst(parsed.ast!),
+      { source: "SMD", target: "SD" },
+    );
+
+    expect(result.output).toBe(
+      'System = (["Nested"]: i1 . C alt 0) >> i2 . ©',
+    );
+    expect(result.reparsed).toBe(true);
+  });
+
+  it.each([
     ["AD", "SMD"],
     ["SMD", "AD"],
   ] as const)(

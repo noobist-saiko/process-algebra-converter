@@ -11,6 +11,7 @@ const KEYWORDS: Readonly<Record<string, TokenType>> = {
   alt: TOKEN_TYPES.alt,
   par: TOKEN_TYPES.par,
   seq: TOKEN_TYPES.seq,
+  strict: TOKEN_TYPES.strict,
   ref: TOKEN_TYPES.ref,
   fork: TOKEN_TYPES.fork,
   join: TOKEN_TYPES.join,
@@ -20,6 +21,12 @@ const KEYWORDS: Readonly<Record<string, TokenType>> = {
   interrupt: TOKEN_TYPES.interrupt,
   defer: TOKEN_TYPES.defer,
   invariant: TOKEN_TYPES.invariant,
+  guard: TOKEN_TYPES.guard,
+  pre: TOKEN_TYPES.pre,
+  post: TOKEN_TYPES.post,
+  name: TOKEN_TYPES.name,
+  behavior: TOKEN_TYPES.behavior,
+  smd: TOKEN_TYPES.smd,
 };
 
 function isIdentifierStart(character: string): boolean {
@@ -138,6 +145,18 @@ export function lex(source: string): LexResult {
       continue;
     }
 
+    if (character === "◉" || character === "©") {
+      const start = position();
+      offset += 1;
+      column += 1;
+      pushToken(
+        character === "◉" ? TOKEN_TYPES.terminal : TOKEN_TYPES.continuationSymbol,
+        character,
+        start,
+      );
+      continue;
+    }
+
     const punctuation: Partial<Record<string, TokenType>> = {
       "=": TOKEN_TYPES.equals,
       ".": TOKEN_TYPES.dot,
@@ -147,6 +166,7 @@ export function lex(source: string): LexResult {
       ")": TOKEN_TYPES.rightParen,
       "[": TOKEN_TYPES.leftBracket,
       "]": TOKEN_TYPES.rightBracket,
+      ";": TOKEN_TYPES.conditionSymbol,
     };
     const punctuationType = punctuation[character];
     if (punctuationType) {

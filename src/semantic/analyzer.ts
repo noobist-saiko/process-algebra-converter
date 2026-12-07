@@ -22,7 +22,9 @@ function collectReferenceTargets(
 ): void {
   switch (node.kind) {
     case "Interaction":
+    case "AugmentedInteraction":
     case "Continuation":
+    case "Terminal":
     case "Join":
       return;
     case "Reference":
@@ -220,6 +222,13 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
     switch (node.kind) {
       case "Interaction":
         return { kind: "interaction", name: node.name, span: node.span };
+      case "AugmentedInteraction":
+        return {
+          kind: "interaction",
+          name: node.name,
+          metadata: node.metadata,
+          span: node.span,
+        };
       case "Continuation":
         if (continuationResolution === "unresolved") {
           hasUnresolvedContinuation = true;
@@ -233,9 +242,12 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
         }
         return {
           kind: "continuation",
+          marker: node.marker ?? "C",
           resolution: continuationResolution,
           span: node.span,
         };
+      case "Terminal":
+        return { kind: "terminal", marker: node.marker, span: node.span };
       case "Reference": {
         const defined = definedNames.has(node.target);
         references.push({
@@ -322,23 +334,22 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
         return { kind: "join", span: node.span };
       case "Region":
         return {
-          kind: "extension",
-          construct: "region",
-          sourceForm: "SMD",
-          payload: {
-            construct: "region",
-            attributes: node.attributes.map((attribute) => {
-              switch (attribute.kind) {
-                case "name":
-                  return { kind: "name" as const, value: attribute.value };
-                case "defer":
-                  return { kind: "defer" as const, events: attribute.events };
-                case "invariant":
-                  return { kind: "invariant" as const, condition: attribute.condition };
-              }
-            }),
-            expression: convertExpression(node.expression, equationName, continuationResolution),
-          },
+          kind: "region",
+          attributes: node.attributes.map((attribute) => {
+            switch (attribute.kind) {
+              case "name":
+                return { kind: "name" as const, value: attribute.value };
+              case "defer":
+                return { kind: "defer" as const, events: attribute.events };
+              case "invariant":
+                return { kind: "invariant" as const, condition: attribute.condition };
+            }
+          }),
+          expression: convertExpression(
+            node.expression,
+            equationName,
+            continuationResolution,
+          ),
           span: node.span,
         };
       case "Pseudostate":

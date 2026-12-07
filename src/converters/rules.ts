@@ -55,11 +55,13 @@ export const CONVERSION_RULES: readonly ConversionRule[] = [
     [
       "interaction",
       "continuation",
+      "terminal",
       "reference",
       "sequence",
       "continuation_chain",
       "alternative",
       "parallel",
+      "region",
     ] as const
   ).map((construct) => ({
     id: `core.${construct}.preserve`,
