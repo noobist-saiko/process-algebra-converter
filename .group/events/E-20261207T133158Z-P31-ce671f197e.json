@@ -1,0 +1,13 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261207T133158Z-P31-ce671f197e",
+  "event_type": "answer",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-07T13:31:58.783657Z",
+  "related_events": [
+    "E-20261204T083729Z-P31-bf7c3b43bd"
+  ],
+  "question_id": "Q-P31-41385a5e0b",
+  "text": "已取得 A 已發布的 AST/ConversionDocument 合約（C-P17-dc49f79cbf），並取得使用者提供的作業規格。此問題不需再答覆，請視為由提問者撤回。接下來 Member C 依附件的轉換範圍實作。"
+}
