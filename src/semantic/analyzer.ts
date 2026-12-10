@@ -22,10 +22,15 @@ function collectReferenceTargets(
 ): void {
   switch (node.kind) {
     case "Interaction":
-    case "AugmentedInteraction":
     case "Continuation":
     case "Terminal":
     case "Join":
+      return;
+    case "AugmentedInteraction":
+      // behavior[ref X] is a reference to equation X, just like `ref X`.
+      if (node.metadata.behavior.reference !== undefined) {
+        targets.add(node.metadata.behavior.reference);
+      }
       return;
     case "Reference":
       targets.add(node.target);
@@ -214,6 +219,30 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
   const unresolvedTargetSet = new Set<string>();
   let hasUnresolvedContinuation = false;
 
+  function recordReference(
+    target: string,
+    equationName: string,
+    span: ReferenceEntry["span"],
+    sourceText: string,
+  ): boolean {
+    const defined = definedNames.has(target);
+    references.push({ target, fromEquation: equationName, defined, span });
+    if (!defined) {
+      if (!unresolvedTargetSet.has(target)) {
+        unresolvedTargetSet.add(target);
+        unresolvedTargets.push(target);
+      }
+      diagnostics.push(
+        semanticWarning(
+          SEMANTIC_DIAGNOSTIC_CODES.undefinedReference,
+          `Reference '${sourceText}' in equation '${equationName}' does not match any defined equation.`,
+          { equationName, span },
+        ),
+      );
+    }
+    return defined;
+  }
+
   function convertExpression(
     node: ExpressionNode,
     equationName: string,
@@ -223,6 +252,14 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
       case "Interaction":
         return { kind: "interaction", name: node.name, span: node.span };
       case "AugmentedInteraction":
+        if (node.metadata.behavior.reference !== undefined) {
+          recordReference(
+            node.metadata.behavior.reference,
+            equationName,
+            node.span,
+            `behavior[ref ${node.metadata.behavior.reference}]`,
+          );
+        }
         return {
           kind: "interaction",
           name: node.name,
@@ -235,7 +272,7 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
           diagnostics.push(
             semanticWarning(
               SEMANTIC_DIAGNOSTIC_CODES.unresolvedContinuation,
-              `Continuation 'C' in equation '${equationName}' has no enclosing caller context.`,
+              `Continuation '${node.marker ?? "C"}' in equation '${equationName}' has no enclosing caller context.`,
               { equationName, span: node.span },
             ),
           );
@@ -249,26 +286,12 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
       case "Terminal":
         return { kind: "terminal", marker: node.marker, span: node.span };
       case "Reference": {
-        const defined = definedNames.has(node.target);
-        references.push({
-          target: node.target,
-          fromEquation: equationName,
-          defined,
-          span: node.targetSpan,
-        });
-        if (!defined) {
-          if (!unresolvedTargetSet.has(node.target)) {
-            unresolvedTargetSet.add(node.target);
-            unresolvedTargets.push(node.target);
-          }
-          diagnostics.push(
-            semanticWarning(
-              SEMANTIC_DIAGNOSTIC_CODES.undefinedReference,
-              `Reference 'ref ${node.target}' in equation '${equationName}' does not match any defined equation.`,
-              { equationName, span: node.targetSpan },
-            ),
-          );
-        }
+        const defined = recordReference(
+          node.target,
+          equationName,
+          node.targetSpan,
+          `ref ${node.target}`,
+        );
         return {
           kind: "reference",
           target: node.target,
