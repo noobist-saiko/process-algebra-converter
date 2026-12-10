@@ -1,0 +1,24 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261210T173849Z-P17-7092ae3499",
+  "event_type": "review",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-10T17:38:49.562390Z",
+  "related_events": [
+    "E-20261210T150847Z-P22-d246434c10"
+  ],
+  "change_id": "C-P22-df07557260",
+  "verdict": "accept",
+  "summary": "The Task 2 examples now resolve ordinary continuation in a chain and at the entry equation while retaining terminal markers and warning for an uncalled secondary equation. Entry selection handles a referenced definition placed above its caller. The combined change keeps the C UI and validates the section 12 examples and two round-trip paths.",
+  "issues": [
+    "Non-blocking documentation detail: the repository assignment checklist still uses the old wording Unresolved top-level continuation."
+  ],
+  "tests_run": [
+    "E-20261210T173355Z-P17-36a04825dc: 124 tests, TypeScript and production build passed on the B+C snapshot."
+  ],
+  "inspected_commit": "c4f8fe366e5bc96365ddf0cd58fb7a9ef526cced",
+  "evidence": [
+    "Reviewed the separate continuation and termination forms against the teacher Task 2 handout and checked the generated equations and shared continuation in Chrome."
+  ]
+}
