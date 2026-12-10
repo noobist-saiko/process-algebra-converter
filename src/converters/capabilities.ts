@@ -17,11 +17,13 @@ export type CapabilityMatrix = Record<
 const ALL_CONSTRUCTS: CapabilityConstruct[] = [
   "interaction",
   "continuation",
+  "terminal",
   "reference",
   "sequence",
   "continuation_chain",
   "alternative",
   "parallel",
+  "region",
   "fork",
   "join",
   "extension",
@@ -38,7 +40,7 @@ function capabilityFor(
   if (construct === "parallel") {
     return {
       supported: true,
-      preserves: target !== "AD",
+      preserves: target !== "AD" || source === "AD",
     };
   }
   if (construct === "fork" || construct === "join") {

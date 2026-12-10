@@ -19,6 +19,14 @@ The syntax AST records what the user wrote. It is intentionally separate from th
 - `Fork`: two or more explicit concurrent branches in `fork(...)`.
 - `Join`: the default AND synchronization written as `join`.
 - `Parenthesized`: an expression explicitly surrounded by parentheses.
+- `WeakSequence`: two or more SD interactions joined with `seq`.
+- `Region`: an explicit SMD composite/region wrapper, including its name,
+  deferred events, invariant, and enclosed expression. A `Parallel` child
+  represents orthogonal regions.
+- `Pseudostate`: a named pseudostate type and one or more outgoing expressions.
+- `CombinedFragment`: an SD operator, optional guard/interaction list, enclosed
+  expression, and an explicit trace classification for `neg`/`assert`.
+- `InterruptRegion`: an AD body and explicit trigger-to-handler mappings.
 
 Every node contains a `SourceSpan`. Positions are one-based for line and column, zero-based for absolute offset, and the end position is exclusive.
 
@@ -29,4 +37,12 @@ The parser does not resolve references or decide whether a system is complete. F
 ## Interface changes
 
 Adding or changing AST nodes is an interface change. Announce it to Members B and C before publishing because their IR and conversion code may depend on this contract.
+
+## Typed extension adapter contract
+
+The Semantic IR and `ConversionDocument` preserve the specialized nodes as
+`extension` nodes with recursively typed payloads. Their stable construct names
+are `weak_sequence`, `region`, `pseudostate`, `combined_fragment`, and
+`interrupt_region`. This contract preserves source structure only; it does not
+claim that a target-specific lowering is behaviorally equivalent.
 

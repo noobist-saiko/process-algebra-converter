@@ -1,0 +1,113 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261207T161904Z-P17-336f19ba57",
+  "event_type": "change_published",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-07T16:19:04.003552Z",
+  "related_events": [],
+  "change_id": "C-P17-c154437bd9",
+  "branch": "people/P17/language-core",
+  "commit": "66f849d0ec2f9eb814f0618d0e027c7df6d86017",
+  "summary": "Align required language and preservation pipeline with the teacher assignment subset",
+  "base_commit": "eaf139ff191d1302ba9945760e67990fcebbb18f",
+  "files_changed": [
+    "PROJECT_PLAN.md",
+    "README.md",
+    "assignment.md",
+    "docs/ast-specification.md",
+    "docs/grammar.md",
+    "docs/limitations.md",
+    "src/converters/capabilities.ts",
+    "src/converters/conversion-model.ts",
+    "src/converters/convert.ts",
+    "src/converters/from-syntax-ast.ts",
+    "src/converters/rules.ts",
+    "src/generator/generator.ts",
+    "src/language/ast.ts",
+    "src/language/lexer.ts",
+    "src/language/parser.ts",
+    "src/language/token-types.ts",
+    "src/semantic/analyzer.ts",
+    "src/semantic/ir.ts",
+    "src/semantic/to-conversion-document.ts",
+    "src/shared/format-augmented-interaction.ts",
+    "src/shared/types.ts",
+    "src/ui/App.tsx",
+    "tests/application/workflow.test.ts",
+    "tests/converters/conversion.test.ts",
+    "tests/generator/generator.test.ts",
+    "tests/lexer/lexer.test.ts",
+    "tests/parser/parser.test.ts",
+    "tests/semantic/semantic.test.ts"
+  ],
+  "interface_changes": [
+    "Adds first-class terminal and region nodes plus structured augmented-interaction metadata for guards, pre/post wrapper code, names, and behavior specifications.",
+    "Adds parsing and generation for strict, C/©, 0/◉, simple regions, and assignment-scoped augmented interactions."
+  ],
+  "tests_run": [
+    "[\"C:\\\\Users\\\\User\\\\AppData\\\\Local\\\\pipx\\\\pipx\\\\venvs\\\\groupctl\\\\Scripts\\\\python.exe\", \"scripts/install_node_dependencies.py\"]",
+    "[\"node\", \"node_modules/typescript/bin/tsc\", \"-b\", \"--pretty\", \"false\"]",
+    "[\"node\", \"node_modules/vitest/vitest.mjs\", \"run\"]",
+    "[\"node\", \"node_modules/vite/bin/vite.js\", \"build\"]"
+  ],
+  "known_issues": [
+    "Advanced trigger syntax and advanced cross-diagram constructs remain unsupported as required by the assignment scope.",
+    "Professional SMD/AD/SD renderers and new-window diagram integration are not present in this repository and require the unified application contracts."
+  ],
+  "proposed_for_integration": true,
+  "validation": {
+    "automated_result": "pass",
+    "results": [
+      {
+        "argv": [
+          "C:\\Users\\User\\AppData\\Local\\pipx\\pipx\\venvs\\groupctl\\Scripts\\python.exe",
+          "scripts/install_node_dependencies.py"
+        ],
+        "exit_code": 0,
+        "stdout": "✓ Lockfile passes supply-chain policies (verified 10d ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +44\n++++++++++++++++++++++++++++++++++++++++++++\n\n   ╭────────────────────────────────────────────────────────────────────────╮\n   │                                                                        │\n   │                  Update available! 11.25.0 → 12.26.0.                  │\n   │                  Changelog: https://pnpm.io/v/12.26.0                  │\n   │   To update, run: Invoke-WebRequest https://get.pnpm.io/install.ps1    │\n   │                 -UseBasicParsing | Invoke-Expression                   │\n   │                                                                        │\n   ╰────────────────────────────────────────────────────────────────────────╯\n\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\User\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 44, reused 44, downloaded 0, added 44, done\n\ndependencies:\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ @types/react 19.3.3\n+ @types/react-dom 19.3.0\n+ @vitejs/plugin-react 6.3.0\n+ typescript 7.0.2\n+ vite 8.3.8\n+ vitest 5.1.2\n\nDone in 1.6s using pnpm v11.25.0\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/typescript/bin/tsc",
+          "-b",
+          "--pretty",
+          "false"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run"
+        ],
+        "exit_code": 0,
+        "stdout": "\n RUN  v5.1.2 C:/Users/User/AppData/Local/Temp/groupctl-test-r9usccv6/checkout\n\n\n Test Files  7 passed (7)\n      Tests  90 passed (90)\n   Start at  00:18:54\n   Duration  1.15s (import 50%, transform 45%, tests 4%, worker 1%)\n\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vite/bin/vite.js",
+          "build"
+        ],
+        "exit_code": 0,
+        "stdout": "vite v8.3.8 building client environment for production...\ntransforming...\n✓ 28 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.55 kB │ gzip:  0.34 kB\ndist/assets/index--Z5j43dk.css    2.53 kB │ gzip:  1.13 kB\ndist/assets/index-CFN2vdha.js   258.61 kB │ gzip: 78.70 kB\n\n✓ built in 288ms\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      }
+    ]
+  }
+}

@@ -41,7 +41,7 @@ describe("conversion rules", () => {
     });
     expect(CAPABILITY_MATRIX.AD.AD.parallel).toEqual({
       supported: true,
-      preserves: false,
+      preserves: true,
     });
     expect(CAPABILITY_MATRIX.AD.SMD.fork).toEqual({
       supported: true,
@@ -79,7 +79,7 @@ describe("conversion rules", () => {
     const ad = convertDocument(document, { source: "SMD", target: "AD" });
 
     expect(smd.output).toContain(
-      "System = ref A par ref B >> ref Done",
+      "System = (ref A par ref B) >> ref Done",
     );
     expect(ad.output).toContain(
       "System = fork(ref A, ref B) >> join >> ref Done",
@@ -91,22 +91,19 @@ describe("conversion rules", () => {
     expect(ad.reparsed).toBe(true);
   });
 
-  it.each(["SD", "AD"] as const)(
-    "converts %s simple parallel behavior to an AD fork and join",
-    (source) => {
-      const parsed = parseProgram("System = i1 par i2");
-      expect(parsed.ast).not.toBeNull();
+  it("preserves parallel notation when the source and target are both AD", () => {
+    const parsed = parseProgram("System = i1 par i2");
+    expect(parsed.ast).not.toBeNull();
 
-      const result = convertDocument(
-        conversionDocumentFromSyntaxAst(parsed.ast!),
-        { source, target: "AD" },
-      );
+    const result = convertDocument(
+      conversionDocumentFromSyntaxAst(parsed.ast!),
+      { source: "AD", target: "AD" },
+    );
 
-      expect(result.output).toBe("System = fork(i1, i2) >> join");
-      expect(result.appliedRules).toContain("assignment.parallel.to-ad.fork-join");
-      expect(result.reparsed).toBe(true);
-    },
-  );
+    expect(result.output).toBe("System = i1 par i2");
+    expect(result.appliedRules).toContain("core.parallel.preserve");
+    expect(result.reparsed).toBe(true);
+  });
 
   it("lowers an adjacent default AD fork/join pair to SMD parallel completion", () => {
     const parsed = parseProgram(
@@ -120,7 +117,7 @@ describe("conversion rules", () => {
     );
 
     expect(result.output).toContain(
-      "System = ref A par ref B >> ref Done",
+      "System = (ref A par ref B) >> ref Done",
     );
     expect(result.appliedRules).toContain(
       "assignment.ad-fork-join.to-smd.orthogonal-completion",
@@ -129,7 +126,7 @@ describe("conversion rules", () => {
   });
 
   it("lowers an adjacent default AD fork/join pair to an SD parallel fragment", () => {
-    const parsed = parseProgram("System = fork(i1, i2) >> join >> i3");
+    const parsed = parseProgram("System = fork(i1 . C, i2 . ©) >> join >> i3");
     expect(parsed.ast).not.toBeNull();
 
     const result = convertDocument(
@@ -137,7 +134,7 @@ describe("conversion rules", () => {
       { source: "AD", target: "SD" },
     );
 
-    expect(result.output).toBe("System = i1 par i2 >> i3");
+    expect(result.output).toBe("System = ((i1 . C) par (i2 . ©)) >> i3");
     expect(result.appliedRules).toContain(
       "assignment.ad-fork-join.to-sd.parallel-fragment",
     );
@@ -172,7 +169,7 @@ describe("conversion rules", () => {
     );
 
     expect(result.status).toBe("success_with_warnings");
-    expect(result.output).toBe("System = i1 . (ref A alt i2) par C\nA = i3");
+    expect(result.output).toBe("System = (i1 . (ref A alt i2)) par C\nA = i3");
     expect(result.reparsed).toBe(true);
     expect(result.appliedRules).toContain("core.parallel.preserve");
     expect(result.diagnostics.map(({ code }) => code)).toEqual([
@@ -239,6 +236,46 @@ describe("conversion rules", () => {
     expect(result.status).toBe("unsupported");
     expect(result.output).toBeNull();
     expect(result.reparsed).toBe(false);
+  });
+
+  it.each([
+    ["SMD", "AD"],
+    ["AD", "SMD"],
+  ] as const)(
+    "preserves guard and pre/post wrapper metadata from %s to %s",
+    (source, target) => {
+      const parsed = parseProgram(
+        'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate]) . 0',
+      );
+      expect(parsed.ast).not.toBeNull();
+
+      const result = convertDocument(
+        conversionDocumentFromSyntaxAst(parsed.ast!),
+        { source, target },
+      );
+
+      expect(result.output).toBe(
+        'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate]) . 0',
+      );
+      expect(result.reparsed).toBe(true);
+    },
+  );
+
+  it("preserves simple hierarchy and terminal versus continuation markers", () => {
+    const parsed = parseProgram(
+      'System = (["Nested"]: (i1 . C) alt 0) >> (i2 . ©)',
+    );
+    expect(parsed.ast).not.toBeNull();
+
+    const result = convertDocument(
+      conversionDocumentFromSyntaxAst(parsed.ast!),
+      { source: "SMD", target: "SD" },
+    );
+
+    expect(result.output).toBe(
+      'System = (["Nested"]: (i1 . C) alt 0) >> (i2 . ©)',
+    );
+    expect(result.reparsed).toBe(true);
   });
 
   it.each([

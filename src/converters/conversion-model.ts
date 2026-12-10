@@ -1,4 +1,9 @@
-import type { Diagnostic, DiagramType } from "../shared/types";
+import type {
+  AugmentedInteractionMetadata,
+  Diagnostic,
+  DiagramType,
+  RegionAttributeData,
+} from "../shared/types";
 
 /**
  * Consumer-facing semantic model required by the converter.
@@ -9,9 +14,44 @@ import type { Diagnostic, DiagramType } from "../shared/types";
  */
 export type ReferenceResolution = "resolved" | "unresolved" | "unknown";
 
+export type ExtensionPayload =
+  | { construct: "weak_sequence"; interactions: ProcessNode[] }
+  | {
+      construct: "region";
+      attributes: Array<
+        | { kind: "name"; value: string }
+        | { kind: "defer"; events: string[] }
+        | { kind: "invariant"; condition: string }
+      >;
+      expression: ProcessNode;
+    }
+  | { construct: "pseudostate"; pseudostateType: string; branches: ProcessNode[] }
+  | {
+      construct: "combined_fragment";
+      operator: string;
+      guard?: string;
+      interactions?: string[];
+      traceClassification?: "negative" | "asserted";
+      expression: ProcessNode;
+    }
+  | {
+      construct: "interrupt_region";
+      handlers: Array<{ trigger: string; expression: ProcessNode }>;
+      body: ProcessNode;
+    };
+
 export type ProcessNode =
-  | { kind: "interaction"; name: string }
-  | { kind: "continuation"; resolution: ReferenceResolution }
+  | {
+      kind: "interaction";
+      name: string;
+      metadata?: AugmentedInteractionMetadata;
+    }
+  | {
+      kind: "continuation";
+      marker?: "C" | "©";
+      resolution: ReferenceResolution;
+    }
+  | { kind: "terminal"; marker: "0" | "◉" }
   | {
       kind: "reference";
       target: string;
@@ -21,6 +61,11 @@ export type ProcessNode =
   | { kind: "continuation_chain"; elements: ProcessNode[] }
   | { kind: "alternative"; branches: ProcessNode[] }
   | { kind: "parallel"; branches: ProcessNode[] }
+  | {
+      kind: "region";
+      attributes: RegionAttributeData[];
+      expression: ProcessNode;
+    }
   | { kind: "fork"; branches: ProcessNode[] }
   | { kind: "join" }
   | {
@@ -32,7 +77,7 @@ export type ProcessNode =
       kind: "extension";
       construct: string;
       sourceForm: DiagramType;
-      payload?: unknown;
+      payload?: ExtensionPayload;
     };
 
 export interface SemanticEquation {

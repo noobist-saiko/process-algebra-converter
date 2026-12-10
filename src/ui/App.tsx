@@ -141,7 +141,7 @@ export default function App() {
         </div>
 
         <div className="conversion-actions" aria-label="Conversion targets">
-          {DIAGRAM_TYPES.map((target) => (
+          {DIAGRAM_TYPES.filter((target) => target !== sourceType).map((target) => (
             <button key={target} type="button" onClick={() => runConversion(target)}>
               Convert to {target}
             </button>

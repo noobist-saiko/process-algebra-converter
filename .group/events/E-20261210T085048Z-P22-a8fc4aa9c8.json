@@ -1,0 +1,24 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261210T085048Z-P22-a8fc4aa9c8",
+  "event_type": "review",
+  "group_id": "G01",
+  "person_id": "P22",
+  "created_at": "2026-12-10T08:50:48.114174Z",
+  "related_events": [
+    "E-20261207T161904Z-P17-336f19ba57"
+  ],
+  "change_id": "C-P17-c154437bd9",
+  "verdict": "accept_with_changes",
+  "summary": "Inspected C-P17-c154437bd9 with focus on Member B scope (src/semantic, src/generator, src/diagnostics) and ran isolated validation (90/90 tests pass). The Task 2 subset extensions (strict, C/©, 0/◉, simple regions, guard/pre/post metadata, and typed extension preservation) integrate cleanly and preserve B's Object.prototype fix and continuation rule, with one reference-tracking bug in analyzer.ts for behavior[ref ...].",
+  "issues": [
+    "In src/semantic/analyzer.ts, AugmentedInteraction nodes ignore metadata.behavior.reference in both collectReferenceTargets and convertExpression, so references written as behavior[ref Target] are missing from referenceTable, completeness checks, caller tracking for C, and recursion detection. Member B will fix this in a follow-up change.",
+    "Minor: in src/semantic/analyzer.ts, the unresolved continuation warning hardcodes 'C' instead of reporting node.marker ?? 'C' when '©' is used.",
+    "Non-blocking note: this change also modifies Member B and Member C files directly to keep the build green across the AST update."
+  ],
+  "tests_run": [
+    "E-20261210T084638Z-P22-c20b2a0065: groupctl test C-P17-c154437bd9 passed (tsc, 7 test files / 90 tests, vite build)."
+  ],
+  "inspected_commit": "66f849d0ec2f9eb814f0618d0e027c7df6d86017",
+  "evidence": []
+}

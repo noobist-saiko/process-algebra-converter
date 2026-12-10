@@ -1,0 +1,16 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261207T162112Z-P17-594be30757",
+  "event_type": "finding",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-07T16:21:12.501293Z",
+  "related_events": [
+    "E-20261204T084259Z-P31-fa61ba5e5b"
+  ],
+  "summary": "Resolution recorded: The teacher Task 2 specification supersedes the earlier PROJECT_PLAN interpretation: seq, neg/assert, interruptible regions, conditional joins, and specialized pseudostates are explicitly outside the required conversion scope and must report unsupported. The required simple hierarchy and guard/pre/post contracts are implemented in C-P17-c154437bd9 with 90 passing tests, typecheck, and build. Simple closed parallel conversion is separately proposed in C-P31-f87164f356 and independently tested in E-20261207T161950Z-P17-7079f7c0bb.",
+  "evidence": [],
+  "resolves_events": [
+    "E-20261204T084259Z-P31-fa61ba5e5b"
+  ]
+}

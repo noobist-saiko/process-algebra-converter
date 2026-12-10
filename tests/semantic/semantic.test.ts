@@ -97,6 +97,74 @@ describe("semantic analyzer", () => {
     });
   });
 
+  it("uses the source continuation marker in the unresolved continuation warning", () => {
+    const copyright = analyzeProgram(mustParse("System = i1 . ©"));
+    expect(copyright.diagnostics).toHaveLength(1);
+    expect(copyright.diagnostics[0]).toMatchObject({
+      code: SEMANTIC_DIAGNOSTIC_CODES.unresolvedContinuation,
+      equationName: "System",
+    });
+    expect(copyright.diagnostics[0].message).toContain("Continuation '©'");
+    expect(copyright.diagnostics[0].message).not.toContain("'C'");
+
+    const plain = analyzeProgram(mustParse("System = i1 . C"));
+    expect(plain.diagnostics[0].message).toContain("Continuation 'C'");
+  });
+
+  it("treats behavior[ref X] as a reference for the table, completeness and caller tracking", () => {
+    const result = analyzeProgram(
+      mustParse("System = (-, -, name[Pay], behavior[ref A])\nA = i1 . C"),
+    );
+
+    expect(result.status).toBe("valid_complete");
+    expect(result.completeness).toBe("complete");
+    expect(result.diagnostics).toEqual([]);
+    expect(result.referenceTable.references).toMatchObject([
+      { target: "A", fromEquation: "System", defined: true },
+    ]);
+    expect(result.referenceTable.definitions["A"].expression).toMatchObject({
+      kind: "sequence",
+      elements: [
+        { kind: "interaction", name: "i1" },
+        { kind: "continuation", marker: "C", resolution: "resolved" },
+      ],
+    });
+    expect(result.equations[0].expression).toMatchObject({
+      kind: "interaction",
+      name: "Pay",
+      metadata: { behavior: { reference: "A" } },
+    });
+  });
+
+  it("reports an undefined behavior[ref X] target as incomplete", () => {
+    const result = analyzeProgram(
+      mustParse("System = (-, -, behavior[ref Missing])"),
+    );
+
+    expect(result.status).toBe("valid_incomplete");
+    expect(result.referenceTable.unresolvedTargets).toEqual(["Missing"]);
+    expect(result.referenceTable.references).toMatchObject([
+      { target: "Missing", fromEquation: "System", defined: false },
+    ]);
+    expect(result.diagnostics).toMatchObject([
+      {
+        code: SEMANTIC_DIAGNOSTIC_CODES.undefinedReference,
+        severity: "warning",
+        equationName: "System",
+      },
+    ]);
+  });
+
+  it("detects recursion through behavior[ref X]", () => {
+    const result = analyzeProgram(
+      mustParse("System = ref A\nA = i1 . (-, -, behavior[ref B])\nB = i2 . ref A"),
+    );
+
+    expect(result.status).toBe("valid_complete");
+    expect(result.recursion.recursiveEquations).toEqual(["A", "B"]);
+    expect(result.recursion.cycles).toEqual([["A", "B", "A"]]);
+  });
+
   it("handles direct and mutual recursive references safely", () => {
     const direct = analyzeProgram(mustParse("System = i1 . ref System"));
     expect(direct.status).toBe("valid_complete");
@@ -230,5 +298,97 @@ describe("semantic analyzer", () => {
     expect(incompleteConversion.diagnostics.map(({ code }) => code)).toContain(
       "CONVERSION_UNRESOLVED_CONTINUATION",
     );
+  });
+
+  it("preserves specialized syntax as typed extension payloads", () => {
+    const semantic = analyzeProgram(
+      mustParse(
+        'System = (["Active"]: i1 seq i2 par pseudo(choice: (neg: bad), (assert[ok]: good)))',
+      ),
+    );
+    const document = toConversionDocument(semantic);
+
+    expect(document.equations[0].expression).toMatchObject({
+      kind: "region",
+      attributes: [{ kind: "name", value: "Active" }],
+      expression: {
+        kind: "parallel",
+        branches: [
+          {
+            kind: "extension",
+            construct: "weak_sequence",
+            sourceForm: "SD",
+          },
+          {
+            kind: "extension",
+            construct: "pseudostate",
+            sourceForm: "SMD",
+            payload: {
+              branches: [
+                {
+                  kind: "extension",
+                  construct: "combined_fragment",
+                  payload: { traceClassification: "negative" },
+                },
+                {
+                  kind: "extension",
+                  construct: "combined_fragment",
+                  payload: { traceClassification: "asserted", guard: "ok" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+  });
+
+  it("preserves AD interrupt handlers and body in the adapter contract", () => {
+    const document = toConversionDocument(
+      analyzeProgram(
+        mustParse("System = (interrupt[cancel: cleanup]: work)"),
+      ),
+    );
+
+    expect(document.equations[0].expression).toMatchObject({
+      kind: "extension",
+      construct: "interrupt_region",
+      sourceForm: "AD",
+      payload: {
+        construct: "interrupt_region",
+        handlers: [
+          {
+            trigger: "cancel",
+            expression: { kind: "interaction", name: "cleanup" },
+          },
+        ],
+        body: { kind: "interaction", name: "work" },
+      },
+    });
+  });
+
+  it("preserves augmented interaction metadata and terminal identity", () => {
+    const document = toConversionDocument(
+      analyzeProgram(
+        mustParse(
+          'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate]) . 0',
+        ),
+      ),
+    );
+
+    expect(document.equations[0].expression).toMatchObject({
+      kind: "sequence",
+      elements: [
+        {
+          kind: "interaction",
+          name: "Calculate",
+          metadata: {
+            condition: { guard: "i < 3" },
+            wrapper: { pre: "i = 0", post: "i++" },
+          },
+        },
+        { kind: "terminal", marker: "0" },
+      ],
+    });
   });
 });

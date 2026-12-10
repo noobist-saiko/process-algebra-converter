@@ -23,7 +23,14 @@ function collectReferenceTargets(
   switch (node.kind) {
     case "Interaction":
     case "Continuation":
+    case "Terminal":
     case "Join":
+      return;
+    case "AugmentedInteraction":
+      // behavior[ref X] is a reference to equation X, just like `ref X`.
+      if (node.metadata.behavior.reference !== undefined) {
+        targets.add(node.metadata.behavior.reference);
+      }
       return;
     case "Reference":
       targets.add(node.target);
@@ -32,6 +39,11 @@ function collectReferenceTargets(
     case "ContinuationChain":
       for (const element of node.elements) {
         collectReferenceTargets(element, targets);
+      }
+      return;
+    case "WeakSequence":
+      for (const interaction of node.interactions) {
+        collectReferenceTargets(interaction, targets);
       }
       return;
     case "Alternative":
@@ -43,6 +55,21 @@ function collectReferenceTargets(
       return;
     case "Parenthesized":
       collectReferenceTargets(node.expression, targets);
+      return;
+    case "Region":
+    case "CombinedFragment":
+      collectReferenceTargets(node.expression, targets);
+      return;
+    case "Pseudostate":
+      for (const branch of node.branches) {
+        collectReferenceTargets(branch, targets);
+      }
+      return;
+    case "InterruptRegion":
+      collectReferenceTargets(node.body, targets);
+      for (const handler of node.handlers) {
+        collectReferenceTargets(handler.expression, targets);
+      }
   }
 }
 
@@ -192,6 +219,30 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
   const unresolvedTargetSet = new Set<string>();
   let hasUnresolvedContinuation = false;
 
+  function recordReference(
+    target: string,
+    equationName: string,
+    span: ReferenceEntry["span"],
+    sourceText: string,
+  ): boolean {
+    const defined = definedNames.has(target);
+    references.push({ target, fromEquation: equationName, defined, span });
+    if (!defined) {
+      if (!unresolvedTargetSet.has(target)) {
+        unresolvedTargetSet.add(target);
+        unresolvedTargets.push(target);
+      }
+      diagnostics.push(
+        semanticWarning(
+          SEMANTIC_DIAGNOSTIC_CODES.undefinedReference,
+          `Reference '${sourceText}' in equation '${equationName}' does not match any defined equation.`,
+          { equationName, span },
+        ),
+      );
+    }
+    return defined;
+  }
+
   function convertExpression(
     node: ExpressionNode,
     equationName: string,
@@ -200,43 +251,47 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
     switch (node.kind) {
       case "Interaction":
         return { kind: "interaction", name: node.name, span: node.span };
+      case "AugmentedInteraction":
+        if (node.metadata.behavior.reference !== undefined) {
+          recordReference(
+            node.metadata.behavior.reference,
+            equationName,
+            node.span,
+            `behavior[ref ${node.metadata.behavior.reference}]`,
+          );
+        }
+        return {
+          kind: "interaction",
+          name: node.name,
+          metadata: node.metadata,
+          span: node.span,
+        };
       case "Continuation":
         if (continuationResolution === "unresolved") {
           hasUnresolvedContinuation = true;
           diagnostics.push(
             semanticWarning(
               SEMANTIC_DIAGNOSTIC_CODES.unresolvedContinuation,
-              `Continuation 'C' in equation '${equationName}' has no enclosing caller context.`,
+              `Continuation '${node.marker ?? "C"}' in equation '${equationName}' has no enclosing caller context.`,
               { equationName, span: node.span },
             ),
           );
         }
         return {
           kind: "continuation",
+          marker: node.marker ?? "C",
           resolution: continuationResolution,
           span: node.span,
         };
+      case "Terminal":
+        return { kind: "terminal", marker: node.marker, span: node.span };
       case "Reference": {
-        const defined = definedNames.has(node.target);
-        references.push({
-          target: node.target,
-          fromEquation: equationName,
-          defined,
-          span: node.targetSpan,
-        });
-        if (!defined) {
-          if (!unresolvedTargetSet.has(node.target)) {
-            unresolvedTargetSet.add(node.target);
-            unresolvedTargets.push(node.target);
-          }
-          diagnostics.push(
-            semanticWarning(
-              SEMANTIC_DIAGNOSTIC_CODES.undefinedReference,
-              `Reference 'ref ${node.target}' in equation '${equationName}' does not match any defined equation.`,
-              { equationName, span: node.targetSpan },
-            ),
-          );
-        }
+        const defined = recordReference(
+          node.target,
+          equationName,
+          node.targetSpan,
+          `ref ${node.target}`,
+        );
         return {
           kind: "reference",
           target: node.target,
@@ -251,6 +306,19 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
           elements: node.elements.map((element) =>
             convertExpression(element, equationName, continuationResolution),
           ),
+          span: node.span,
+        };
+      case "WeakSequence":
+        return {
+          kind: "extension",
+          construct: "weak_sequence",
+          sourceForm: "SD",
+          payload: {
+            construct: "weak_sequence",
+            interactions: node.interactions.map((interaction) =>
+              convertExpression(interaction, equationName, continuationResolution),
+            ),
+          },
           span: node.span,
         };
       case "ContinuationChain":
@@ -287,6 +355,72 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
         };
       case "Join":
         return { kind: "join", span: node.span };
+      case "Region":
+        return {
+          kind: "region",
+          attributes: node.attributes.map((attribute) => {
+            switch (attribute.kind) {
+              case "name":
+                return { kind: "name" as const, value: attribute.value };
+              case "defer":
+                return { kind: "defer" as const, events: attribute.events };
+              case "invariant":
+                return { kind: "invariant" as const, condition: attribute.condition };
+            }
+          }),
+          expression: convertExpression(
+            node.expression,
+            equationName,
+            continuationResolution,
+          ),
+          span: node.span,
+        };
+      case "Pseudostate":
+        return {
+          kind: "extension",
+          construct: "pseudostate",
+          sourceForm: "SMD",
+          payload: {
+            construct: "pseudostate",
+            pseudostateType: node.pseudostateType,
+            branches: node.branches.map((branch) =>
+              convertExpression(branch, equationName, continuationResolution),
+            ),
+          },
+          span: node.span,
+        };
+      case "CombinedFragment":
+        return {
+          kind: "extension",
+          construct: "combined_fragment",
+          sourceForm: "SD",
+          payload: {
+            construct: "combined_fragment",
+            operator: node.operator,
+            ...(node.guard !== undefined ? { guard: node.guard } : {}),
+            ...(node.interactions !== undefined ? { interactions: node.interactions } : {}),
+            ...(node.traceClassification !== undefined
+              ? { traceClassification: node.traceClassification }
+              : {}),
+            expression: convertExpression(node.expression, equationName, continuationResolution),
+          },
+          span: node.span,
+        };
+      case "InterruptRegion":
+        return {
+          kind: "extension",
+          construct: "interrupt_region",
+          sourceForm: "AD",
+          payload: {
+            construct: "interrupt_region",
+            handlers: node.handlers.map((handler) => ({
+              trigger: handler.trigger,
+              expression: convertExpression(handler.expression, equationName, continuationResolution),
+            })),
+            body: convertExpression(node.body, equationName, continuationResolution),
+          },
+          span: node.span,
+        };
       case "Parenthesized":
         // Parentheses are syntax-only wrappers; precedence is restored during generation.
         return convertExpression(

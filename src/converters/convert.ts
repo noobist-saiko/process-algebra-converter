@@ -3,6 +3,11 @@ import type { Diagnostic, DiagramType } from "../shared/types";
 import type { ConversionResult } from "../application/result-types";
 import type { ConversionDocument, ProcessNode } from "./conversion-model";
 import { findConversionRule } from "./rules";
+import { createParallelCompletionCheck } from "./parallel-completion";
+import {
+  formatAugmentedInteraction,
+  formatRegionAttributes,
+} from "../shared/format-augmented-interaction";
 
 interface ConvertOptions {
   source: DiagramType;
@@ -12,15 +17,22 @@ interface ConvertOptions {
 interface RenderedNode {
   text: string;
   precedence: number;
+  appendToChain?: boolean;
+}
+
+interface RenderOptions extends ConvertOptions {
+  branchesContinue: ReturnType<typeof createParallelCompletionCheck>;
 }
 
 const PRECEDENCE: Record<ProcessNode["kind"], number> = {
   continuation_chain: 0,
   alternative: 1,
   parallel: 2,
+  region: 4,
   sequence: 3,
   interaction: 4,
   continuation: 4,
+  terminal: 4,
   reference: 4,
   fork: 4,
   join: 4,
@@ -40,9 +52,20 @@ function warning(
   };
 }
 
+function openParallelWarning(
+  options: ConvertOptions,
+  equationName: string,
+): Diagnostic {
+  return warning(
+    "CONVERSION_PARALLEL_REQUIRES_CLOSED_BRANCHES",
+    `Cannot convert parallel behavior from ${options.source} to ${options.target}; each branch must reach C or © without nested concurrency or unresolved or recursive references.`,
+    equationName,
+  );
+}
+
 function renderNode(
   node: ProcessNode,
-  options: ConvertOptions,
+  options: RenderOptions,
   equationName: string,
   diagnostics: Diagnostic[],
   appliedRules: Set<string>,
@@ -75,11 +98,18 @@ function renderNode(
     return null;
   }
 
-  appliedRules.add(rule.id);
+  if (node.kind !== "parallel" || rule.action !== "transform") {
+    appliedRules.add(rule.id);
+  }
 
   switch (node.kind) {
     case "interaction":
-      return { text: node.name, precedence: PRECEDENCE.interaction };
+      return {
+        text: node.metadata
+          ? formatAugmentedInteraction(node.metadata)
+          : node.name,
+        precedence: PRECEDENCE.interaction,
+      };
     case "continuation":
       if (node.resolution !== "resolved") {
         diagnostics.push(
@@ -94,7 +124,12 @@ function renderNode(
           ),
         );
       }
-      return { text: "C", precedence: PRECEDENCE.continuation };
+      return {
+        text: node.marker ?? "C",
+        precedence: PRECEDENCE.continuation,
+      };
+    case "terminal":
+      return { text: node.marker, precedence: PRECEDENCE.terminal };
     case "reference":
       if (node.resolution !== "resolved") {
         diagnostics.push(
@@ -123,6 +158,10 @@ function renderNode(
           element.kind === "fork" &&
           next?.kind === "join"
         ) {
+          if (!options.branchesContinue(element.branches)) {
+            diagnostics.push(openParallelWarning(options, equationName));
+            return null;
+          }
           const transformRule = findConversionRule(
             options.source,
             options.target,
@@ -169,6 +208,10 @@ function renderNode(
       );
     case "parallel":
       if (rule.action === "transform" && options.target === "AD") {
+        if (!options.branchesContinue(node.branches)) {
+          diagnostics.push(openParallelWarning(options, equationName));
+          return null;
+        }
         const fork = renderFork(
           node.branches,
           options,
@@ -177,9 +220,11 @@ function renderNode(
           appliedRules,
         );
         if (!fork) return null;
+        appliedRules.add(rule.id);
         return {
           text: `${fork.text} >> join`,
           precedence: PRECEDENCE.continuation_chain,
+          appendToChain: true,
         };
       }
       return renderComposite(
@@ -191,6 +236,20 @@ function renderNode(
         diagnostics,
         appliedRules,
       );
+    case "region": {
+      const expression = renderNode(
+        node.expression,
+        options,
+        equationName,
+        diagnostics,
+        appliedRules,
+      );
+      if (!expression) return null;
+      return {
+        text: `([${formatRegionAttributes(node.attributes)}]: ${expression.text})`,
+        precedence: PRECEDENCE.region,
+      };
+    }
     case "fork":
       if (rule.action === "transform") {
         diagnostics.push(
@@ -226,7 +285,7 @@ function renderNode(
 
 function renderFork(
   branches: ProcessNode[],
-  options: ConvertOptions,
+  options: RenderOptions,
   equationName: string,
   diagnostics: Diagnostic[],
   appliedRules: Set<string>,
@@ -245,7 +304,7 @@ function renderComposite(
   children: ProcessNode[],
   operator: "." | ">>" | "alt" | "par",
   precedence: number,
-  options: ConvertOptions,
+  options: RenderOptions,
   equationName: string,
   diagnostics: Diagnostic[],
   appliedRules: Set<string>,
@@ -254,11 +313,16 @@ function renderComposite(
     renderNode(child, options, equationName, diagnostics, appliedRules),
   );
   if (rendered.some((child) => child === null)) return null;
+  if (rendered.length === 1) return rendered[0];
 
   const text = (rendered as RenderedNode[])
-    .map((child) =>
-      child.precedence < precedence ? `(${child.text})` : child.text,
-    )
+    .map((child) => {
+      // The course grammar requires grouping when composing operators.
+      // A generated fork/join pair stays adjacent within its containing chain.
+      const group = child.precedence < PRECEDENCE.interaction &&
+        !(operator === ">>" && child.appendToChain);
+      return group ? `(${child.text})` : child.text;
+    })
     .join(` ${operator} `);
   return { text, precedence };
 }
@@ -279,6 +343,10 @@ export function convertDocument(
     };
   }
   const appliedRules = new Set<string>();
+  const renderOptions: RenderOptions = {
+    ...options,
+    branchesContinue: createParallelCompletionCheck(document),
+  };
   const outputEquations: string[] = [];
   let unsupported = false;
 
@@ -315,7 +383,7 @@ export function convertDocument(
   for (const equation of document.equations) {
     const expression = renderNode(
       equation.expression,
-      options,
+      renderOptions,
       equation.name,
       diagnostics,
       appliedRules,

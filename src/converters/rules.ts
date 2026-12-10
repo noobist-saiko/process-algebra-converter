@@ -17,15 +17,15 @@ export interface ConversionRule {
  * equivalence rules are settled.
  */
 export const CONVERSION_RULES: readonly ConversionRule[] = [
-  {
+  ...(["SMD", "SD"] as const).map((source) => ({
     id: "assignment.parallel.to-ad.fork-join",
-    source: "*",
-    target: "AD",
-    construct: "parallel",
-    action: "transform",
+    source,
+    target: "AD" as const,
+    construct: "parallel" as const,
+    action: "transform" as const,
     description:
-      "Render simple parallel behavior as an activity fork followed by the default AND join.",
-  },
+      "Render simple closed parallel behavior as an activity fork followed by the default AND join.",
+  })),
   {
     id: "assignment.ad-fork-join.to-smd.orthogonal-completion",
     source: "AD",
@@ -64,11 +64,13 @@ export const CONVERSION_RULES: readonly ConversionRule[] = [
     [
       "interaction",
       "continuation",
+      "terminal",
       "reference",
       "sequence",
       "continuation_chain",
       "alternative",
       "parallel",
+      "region",
     ] as const
   ).map((construct) => ({
     id: `core.${construct}.preserve`,

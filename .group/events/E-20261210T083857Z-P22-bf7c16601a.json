@@ -1,0 +1,24 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261210T083857Z-P22-bf7c16601a",
+  "event_type": "review",
+  "group_id": "G01",
+  "person_id": "P22",
+  "created_at": "2026-12-10T08:38:57.938413Z",
+  "related_events": [
+    "E-20261207T134235Z-P31-ed6b244408"
+  ],
+  "change_id": "C-P31-f87164f356",
+  "verdict": "accept_with_changes",
+  "summary": "Inspected C-P31-f87164f356 and ran isolated validation (46/46 tests pass). Adjacent AD fork/join lowering to SD/SMD works cleanly and rejects unpaired fork/join, but par-to-AD conversion does not yet enforce the simple-closed-parallel constraint and still needs integration with C-P17-c154437bd9 for the rest of the Task 2 subset.",
+  "issues": [
+    "In convert.ts, assignment.parallel.to-ad.fork-join lowers every parallel node unconditionally to fork(...) >> join without checking that it is a simple closed parallel with one shared continuation (e.g., no nested par or divergent branch continuations/terminations).",
+    "With source: '*' in rules.ts and target !== 'AD' in capabilities.ts, AD -> AD rewrites 'par' into fork(...) >> join (preserves: false) instead of preserving or rejecting non-AD notation.",
+    "Non-blocking note: based on main (eaf139ff) before C-P17-c154437bd9, so the rest of the Task 2 subset (strict sequencing, guarded alt/bypass, 0/terminal markers, simple regions, and guard/pre/post metadata) will come from integrating C-P17-c154437bd9."
+  ],
+  "tests_run": [
+    "E-20261210T083220Z-P22-3344e31ba9: groupctl test C-P31-f87164f356 passed (tsc, 7 test files / 46 tests, vite build)."
+  ],
+  "inspected_commit": "70e41f0f07158d0b664a893f72fdcc1ed39e78d1",
+  "evidence": []
+}

@@ -88,6 +88,183 @@ describe("parser", () => {
     });
   });
 
+  it("parses SD weak sequencing separately from strict dot sequencing", () => {
+    const result = parseProgram("System = i1 seq i2 . C");
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations[0].expression).toMatchObject({
+      kind: "Sequence",
+      elements: [
+        {
+          kind: "WeakSequence",
+          interactions: [
+            { kind: "Interaction", name: "i1" },
+            { kind: "Interaction", name: "i2" },
+          ],
+        },
+        { kind: "Continuation" },
+      ],
+    });
+  });
+
+  it("parses named SMD regions, properties, and orthogonal behavior", () => {
+    const result = parseProgram(
+      'System = (["Active", defer[pause, stop], invariant[ready && count > 0]]: i1 par i2)',
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations[0].expression).toMatchObject({
+      kind: "Region",
+      attributes: [
+        { kind: "name", value: "Active" },
+        { kind: "defer", events: ["pause", "stop"] },
+        { kind: "invariant", condition: "ready && count > 0" },
+      ],
+      expression: { kind: "Parallel" },
+    });
+  });
+
+  it("parses SMD pseudostate branches", () => {
+    const result = parseProgram("System = pseudo(choice: i1 . C, i2 . C)");
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations[0].expression).toMatchObject({
+      kind: "Pseudostate",
+      pseudostateType: "choice",
+      branches: [{ kind: "Sequence" }, { kind: "Sequence" }],
+    });
+  });
+
+  it("accepts fork and join as SMD pseudostate types", () => {
+    const result = parseProgram(
+      "ForkPoint = pseudo(fork: i1, i2)\nJoinPoint = pseudo(join: i3)",
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(
+      result.ast?.equations.map((equation) => equation.expression),
+    ).toMatchObject([
+      { kind: "Pseudostate", pseudostateType: "fork" },
+      { kind: "Pseudostate", pseudostateType: "join" },
+    ]);
+  });
+
+  it("parses neg and assert trace classifications", () => {
+    const result = parseProgram(
+      "Negative = (neg: bad . C)\nRequired = (assert[authorized]: good . C)",
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations.map((equation) => equation.expression)).toMatchObject([
+      {
+        kind: "CombinedFragment",
+        operator: "neg",
+        traceClassification: "negative",
+      },
+      {
+        kind: "CombinedFragment",
+        operator: "assert",
+        guard: "authorized",
+        traceClassification: "asserted",
+      },
+    ]);
+  });
+
+  it("parses AD interruptible regions with explicit handlers", () => {
+    const result = parseProgram(
+      "System = (interrupt[cancel: cleanup . C, timeout: retry . C]: work . C)",
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations[0].expression).toMatchObject({
+      kind: "InterruptRegion",
+      handlers: [
+        { trigger: "cancel", expression: { kind: "Sequence" } },
+        { trigger: "timeout", expression: { kind: "Sequence" } },
+      ],
+      body: { kind: "Sequence" },
+    });
+  });
+
+  it("rejects continuation operands in weak sequencing", () => {
+    const result = parseProgram("System = i1 seq C");
+
+    expect(result.ast).toBeNull();
+    expect(result.diagnostics[0]).toMatchObject({
+      code: "PARSE_EXPECTED_WEAK_INTERACTION",
+      equationName: "System",
+    });
+  });
+
+  it("parses basic guard and pre/post wrapper metadata without flattening it", () => {
+    const result = parseProgram(
+      'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate, smd: Calculating]) strict ©',
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations[0].expression).toMatchObject({
+      kind: "Sequence",
+      elements: [
+        {
+          kind: "AugmentedInteraction",
+          name: "Calculate",
+          metadata: {
+            condition: { guard: "i < 3" },
+            wrapper: { pre: "i = 0", post: "i++" },
+            behavior: { name: "Calculate", smdName: "Calculating" },
+          },
+        },
+        { kind: "Continuation", marker: "©" },
+      ],
+    });
+  });
+
+  it("parses behavior signatures and named behavior references", () => {
+    const result = parseProgram(
+      "Call = (-, -, behavior[D.h(In: x; Out: y)])\nUse = (-, -, name[Payment], behavior[ref ProcessPayment])",
+    );
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations.map((equation) => equation.expression)).toMatchObject([
+      {
+        kind: "AugmentedInteraction",
+        metadata: { behavior: { specification: "D . h ( In : x ; Out : y )" } },
+      },
+      {
+        kind: "AugmentedInteraction",
+        metadata: {
+          behavior: {
+            name: "Payment",
+            specification: "ref ProcessPayment",
+            reference: "ProcessPayment",
+          },
+        },
+      },
+    ]);
+  });
+
+  it("distinguishes continuation and terminal markers", () => {
+    const result = parseProgram("Continue = C alt ©\nStop = 0 alt ◉");
+
+    expect(result.diagnostics).toEqual([]);
+    expect(result.ast?.equations.map((equation) => equation.expression)).toMatchObject([
+      {
+        kind: "Alternative",
+        branches: [
+          { kind: "Continuation", marker: "C" },
+          { kind: "Continuation", marker: "©" },
+        ],
+      },
+      {
+        kind: "Alternative",
+        branches: [
+          { kind: "Terminal", marker: "0" },
+          { kind: "Terminal", marker: "◉" },
+        ],
+      },
+    ]);
+  });
+
   it("reports a missing operand after an operator", () => {
     const result = parseProgram("A = i1 alt");
 

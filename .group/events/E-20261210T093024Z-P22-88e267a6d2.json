@@ -1,0 +1,111 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261210T093024Z-P22-88e267a6d2",
+  "event_type": "change_published",
+  "group_id": "G01",
+  "person_id": "P22",
+  "created_at": "2026-12-10T09:30:24.417023Z",
+  "related_events": [],
+  "change_id": "C-P22-0e06eb0c58",
+  "branch": "people/P22/semantic-generator",
+  "commit": "b3ae9ec4a772da6c19a8ca4f97077dbaf8ea1d10",
+  "summary": "Fix review findings on C-P17-c154437bd9: behavior[ref X] counts as a reference; continuation warning uses the source marker",
+  "base_commit": "eaf139ff191d1302ba9945760e67990fcebbb18f",
+  "files_changed": [
+    "PROJECT_PLAN.md",
+    "README.md",
+    "assignment.md",
+    "docs/ast-specification.md",
+    "docs/grammar.md",
+    "docs/limitations.md",
+    "src/converters/capabilities.ts",
+    "src/converters/conversion-model.ts",
+    "src/converters/convert.ts",
+    "src/converters/from-syntax-ast.ts",
+    "src/converters/rules.ts",
+    "src/generator/generator.ts",
+    "src/language/ast.ts",
+    "src/language/lexer.ts",
+    "src/language/parser.ts",
+    "src/language/token-types.ts",
+    "src/semantic/analyzer.ts",
+    "src/semantic/ir.ts",
+    "src/semantic/to-conversion-document.ts",
+    "src/shared/format-augmented-interaction.ts",
+    "src/shared/types.ts",
+    "src/ui/App.tsx",
+    "tests/application/workflow.test.ts",
+    "tests/converters/conversion.test.ts",
+    "tests/generator/generator.test.ts",
+    "tests/lexer/lexer.test.ts",
+    "tests/parser/parser.test.ts",
+    "tests/semantic/semantic.test.ts"
+  ],
+  "interface_changes": [
+    "Semantic IR reference table: AugmentedInteraction behavior[ref X] now produces a ReferenceEntry (span = whole augmented interaction), counts for completeness/undefined-reference warnings, gives X a caller for C resolution, and participates in recursion detection. IR node shape is unchanged."
+  ],
+  "tests_run": [
+    "[\"/Users/dede/Library/Application Support/pipx/venvs/groupctl/bin/python\", \"scripts/install_node_dependencies.py\"]",
+    "[\"node\", \"node_modules/typescript/bin/tsc\", \"-b\", \"--pretty\", \"false\"]",
+    "[\"node\", \"node_modules/vitest/vitest.mjs\", \"run\"]",
+    "[\"node\", \"node_modules/vite/bin/vite.js\", \"build\"]"
+  ],
+  "known_issues": [
+    "This branch already contains the integration of C-P17-c154437bd9 (not yet on main), so files_to_publish lists P17's files too; P22's own new change is only commit b3ae9ec (src/semantic/analyzer.ts, tests/semantic/semantic.test.ts)."
+  ],
+  "proposed_for_integration": true,
+  "validation": {
+    "automated_result": "pass",
+    "results": [
+      {
+        "argv": [
+          "/Users/dede/Library/Application Support/pipx/venvs/groupctl/bin/python",
+          "scripts/install_node_dependencies.py"
+        ],
+        "exit_code": 0,
+        "stdout": "✓ Lockfile passes supply-chain policies (verified 13d ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +45\n+++++++++++++++++++++++++++++++++++++++++++++\nPackages are cloned from the content-addressable store to the virtual store.\n  Content-addressable store is at: /Users/dede/Library/pnpm/store/v11\n  Virtual store is at:             node_modules/.pnpm\nProgress: resolved 45, reused 45, downloaded 0, added 45, done\n\ndependencies:\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ @types/react 19.3.3\n+ @types/react-dom 19.3.0\n+ @vitejs/plugin-react 6.3.0\n+ typescript 7.0.2\n+ vite 8.3.8\n+ vitest 5.1.2\n\nDone in 524ms using pnpm v11.25.0\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/typescript/bin/tsc",
+          "-b",
+          "--pretty",
+          "false"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run"
+        ],
+        "exit_code": 0,
+        "stdout": "\n RUN  v5.1.2 /private/var/folders/x5/jtfpn_053p990ptf4m8bq_9w0000gn/T/groupctl-test-wwzhdxon/checkout\n\n\n Test Files  7 passed (7)\n      Tests  94 passed (94)\n   Start at  17:30:21\n   Duration  212ms (transform 70%, import 19%, tests 8%, worker 4%)\n\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vite/bin/vite.js",
+          "build"
+        ],
+        "exit_code": 0,
+        "stdout": "vite v8.3.8 building client environment for production...\ntransforming...\n✓ 28 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.55 kB │ gzip:  0.34 kB\ndist/assets/index--Z5j43dk.css    2.53 kB │ gzip:  1.13 kB\ndist/assets/index-eFZ3bBXR.js   258.85 kB │ gzip: 78.76 kB\n\n✓ built in 431ms\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      }
+    ]
+  }
+}
