@@ -74,22 +74,35 @@ function collectReferenceTargets(
 }
 
 /**
- * Continuation (`C`) resolution rule:
- * - The first equation in the program is the top-level entry equation and has no
- *   enclosing caller, so any `C` appearing in it is marked `unresolved`.
- * - Any subsequent equation `E` has a caller context if at least one other
- *   equation references `E` via `ref E`. In that case `C` inside `E` is
- *   `resolved`; otherwise it is `unresolved`.
+ * Continuation (`C`) resolution rule (teacher Task 2, Conversion 8):
+ * - A `C` inside a non-final element of a `>>` continuation chain continues into
+ *   the next element of that chain, so it is `resolved`.
+ * - A `C` in the final position of an equation inherits the equation context:
+ *   - the entry (main) equation ends normally there, so it is `resolved`;
+ *   - an equation referenced by another equation via `ref E` continues into its
+ *     caller, so it is `resolved`;
+ *   - any other equation has no caller, so it is `unresolved`.
+ * The entry equation is the first equation that no other equation references.
+ * If every equation is referenced (a pure cycle), the first equation is used.
  */
-function resolveContinuationState(
-  equationIndex: number,
+function resolveEquationContinuation(
+  isEntry: boolean,
   equationName: string,
   referencedByOther: ReadonlySet<string>,
 ): SemanticResolution {
-  if (equationIndex === 0) {
-    return "unresolved";
-  }
-  return referencedByOther.has(equationName) ? "resolved" : "unresolved";
+  return isEntry || referencedByOther.has(equationName)
+    ? "resolved"
+    : "unresolved";
+}
+
+function selectEntryEquation(
+  equationOrder: readonly string[],
+  referencedByOther: ReadonlySet<string>,
+): string | undefined {
+  return (
+    equationOrder.find((name) => !referencedByOther.has(name)) ??
+    equationOrder[0]
+  );
 }
 
 function detectRecursion(
@@ -324,8 +337,15 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
       case "ContinuationChain":
         return {
           kind: "continuation_chain",
-          elements: node.elements.map((element) =>
-            convertExpression(element, equationName, continuationResolution),
+          // Every element except the last continues into the next one.
+          elements: node.elements.map((element, index) =>
+            convertExpression(
+              element,
+              equationName,
+              index < node.elements.length - 1
+                ? "resolved"
+                : continuationResolution,
+            ),
           ),
           span: node.span,
         };
@@ -431,10 +451,15 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
     }
   }
 
+  const entryName = selectEntryEquation(equationOrder, referencedByOther);
+  const entryIndex = program.equations.findIndex(
+    (equation) => equation.name === entryName,
+  );
   const equations: SemanticEquation[] = program.equations.map(
     (equation, index) => {
-      const continuationResolution = resolveContinuationState(
-        index,
+      const isEntry = index === entryIndex;
+      const continuationResolution = resolveEquationContinuation(
+        isEntry,
         equation.name,
         referencedByOther,
       );
@@ -447,7 +472,7 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
           equation.name,
           continuationResolution,
         ),
-        isEntry: index === 0,
+        isEntry,
       };
       if (!Object.hasOwn(definitions, equation.name)) {
         definitions[equation.name] = semanticEquation;
@@ -476,7 +501,7 @@ export function analyzeProgram(program: ProgramNode): SemanticProgram {
 
   return {
     equations,
-    ...(equations[0] ? { entryEquation: equations[0].name } : {}),
+    ...(entryName !== undefined ? { entryEquation: entryName } : {}),
     referenceTable: {
       definitions,
       references,
