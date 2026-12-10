@@ -18,53 +18,49 @@ No rule may silently remove unsupported behavior or claim equivalence without ev
 
 ## Implemented synchronized-parallel rules
 
-### PROVISIONAL-SMD-PAR-TO-AD-FORK-JOIN
+### Simple closed parallel to AD fork and join
 
-- Status: provisional and intentionally limited to SMD source
-- Source form: SMD
+- Source form: SMD or SD
 - Target form: AD
-- Source construct: SMD orthogonal parallel completion represented by `A par B`
-- Preconditions: the SMD `par` represents orthogonal regions whose enclosing composite completes after all required regions complete; no custom join condition
+- Source construct: simple closed parallel represented by `A par B`
+- Preconditions: every branch has an explicit continuation (`C` or `©`) along
+  each path, including through supported named references. The check is
+  structural and does not evaluate guards or infer continuation from termination.
 - IR transformation: render the branches as `fork(A, B) >> join`
-- Behavior-preservation argument: the default activity join is AND synchronization, so the transformed process continues only after all forked branches complete
-- Generated representation: `fork(A, B) >> join`
-- Specification basis: the shared design conversation maps SMD parallel execution to orthogonal regions, AD parallel execution to fork/concurrent flows, and ordinary wait-for-all behavior to orthogonal composite completion versus an AD AND join
-- Warnings or limitations: this is not claimed for SD `par` or AD `par`; those source profiles preserve `par` until their official semantics are confirmed. Conditional joins and independent continuation are not inferred
-- Test cases: SMD→AD transforms and reparses; SD→AD and AD→AD preserve `par`
+- Synchronization: all forked branches must complete before the shared suffix
+  starts. The suffix is emitted once.
+- Warnings or limitations: reject nested concurrency, terminal branches,
+  unresolved or recursive references, and unsupported branch constructs.
+  AD → AD preserves the input parallel notation.
 
-### AD-DEFAULT-FORK-JOIN-TO-SMD
+### AD default fork and join to SMD or SD
 
 - Source form: AD
-- Target form: SMD
+- Target form: SMD or SD
 - Source construct: an adjacent `fork(...) >> join` pair in one continuation chain
-- Preconditions: `join` has the default all-branches condition and immediately follows its fork
-- IR transformation: replace the pair with `par`
-- Behavior-preservation argument: completion of the SMD orthogonal composite state provides the same ordinary AND synchronization
-- Generated representation: `A par B`
-- Warnings or limitations: standalone, non-adjacent, nested-association, and conditional joins remain unsupported
-- Test cases: AD default fork/join to SMD orthogonal completion and unpaired-fork rejection
+- Preconditions: the same simple closed branch check applies. The default join
+  must immediately follow its fork.
+- IR transformation: render the pair as a grouped parallel block. SMD uses
+  orthogonal completion and SD uses a parallel fragment. The common continuation
+  follows the block once, as in `((i1 . C) par (i2 . C)) >> (i3 . C)`.
+- Warnings or limitations: standalone, non-adjacent, nested-association, and
+  conditional joins remain unsupported.
 
-## Provisional capability matrix
+## Conversion capabilities
 
-The parser contract now identifies the shared core plus `>>`, `fork(...)`, and
-default `join`. The converter preserves shared interactions, references,
-continuations, sequences, and alternatives structurally, and applies the two
-documented synchronized-parallel transformations. The pairwise capability table
-and registry live in `src/converters/`.
+Shared interactions, references, continuations, sequences, and alternatives
+are preserved structurally. The table describes the supported parallel cases.
+Other extension nodes have no conversion rule.
 
-| Source → target | Shared core nodes | Extension nodes |
-| --- | --- | --- |
-| SD → SD / SMD | Preserve and re-parse | Unsupported |
-| SD → AD | Preserve shared core, including `par` | Extensions unsupported |
-| SMD → AD | Provisionally render orthogonal-completion `par` as default `fork/join` | Other extensions unsupported |
-| AD → AD | Preserve shared core, including `par`, plus native default `fork/join` | Other extensions unsupported |
-| SMD → SMD | Preserve shared core and explicit fork/join notation | Other extensions unsupported |
-| AD → SMD | Preserve shared core; lower adjacent default `fork/join` to `par` | Other or ambiguous joins unsupported |
-| AD / SMD → SD | Preserve shared core | Fork/join and other extensions unsupported |
+| Source → target | Parallel handling |
+| --- | --- |
+| SMD or SD → AD | Convert closed `par` to default `fork/join` |
+| AD → SMD or SD | Convert adjacent default `fork/join` with closed branches to grouped `par` |
+| SMD ↔ SD | Preserve `par` and its grouping |
+| AD → AD | Preserve `par` and native default `fork/join` |
 
-These rules preserve common syntax and do not establish that diagram-specific
-semantics are equivalent. The official grammar and target-specific behavior
-rules are still required.
+The workflow tests cover the six directed conversions and round trips through
+AD. Output is re-parsed by the common parser.
 
 ## Converter input contract implemented by Member B
 

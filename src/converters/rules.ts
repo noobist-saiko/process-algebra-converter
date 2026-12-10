@@ -17,17 +17,17 @@ export interface ConversionRule {
  * equivalence rules are settled.
  */
 export const CONVERSION_RULES: readonly ConversionRule[] = [
-  {
-    id: "provisional.smd-par.to-ad.fork-join",
-    source: "SMD",
-    target: "AD",
-    construct: "parallel",
-    action: "transform",
+  ...(["SMD", "SD"] as const).map((source) => ({
+    id: "assignment.parallel.to-ad.fork-join",
+    source,
+    target: "AD" as const,
+    construct: "parallel" as const,
+    action: "transform" as const,
     description:
-      "Provisionally render SMD orthogonal parallel completion as an activity fork followed by the default AND join.",
-  },
+      "Render simple closed parallel behavior as an activity fork followed by the default AND join.",
+  })),
   {
-    id: "ad.fork-join.to-smd.orthogonal-completion",
+    id: "assignment.ad-fork-join.to-smd.orthogonal-completion",
     source: "AD",
     target: "SMD",
     construct: "fork",
@@ -35,21 +35,30 @@ export const CONVERSION_RULES: readonly ConversionRule[] = [
     description:
       "Lower an adjacent default fork/join pair to orthogonal state regions whose composite completion provides AND synchronization.",
   },
+  {
+    id: "assignment.ad-fork-join.to-sd.parallel-fragment",
+    source: "AD",
+    target: "SD",
+    construct: "fork",
+    action: "transform",
+    description:
+      "Lower an adjacent default fork/join pair to a parallel combined fragment.",
+  },
+  ...(["SMD", "SD"] as const).map((target) => ({
+    id: `assignment.ad-join.to-${target.toLowerCase()}.paired-only`,
+    source: "AD" as const,
+    target,
+    construct: "join" as const,
+    action: "transform" as const,
+    description: `A default join is converted only with its adjacent fork when targeting ${target}.`,
+  })),
   ...(["fork", "join"] as const).map((construct) => ({
     id: `${construct}.to-ad.preserve`,
-    source: "*" as const,
+    source: "AD" as const,
     target: "AD" as const,
     construct,
     action: "preserve" as const,
     description: `Preserve the activity-compatible ${construct} construct.`,
-  })),
-  ...(["fork", "join"] as const).map((construct) => ({
-    id: `smd.${construct}.preserve`,
-    source: "SMD" as const,
-    target: "SMD" as const,
-    construct,
-    action: "preserve" as const,
-    description: `Preserve the explicitly requested SMD ${construct} structure.`,
   })),
   ...(
     [

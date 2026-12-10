@@ -37,7 +37,7 @@ describe("conversion rules", () => {
     });
     expect(CAPABILITY_MATRIX.SD.AD.parallel).toEqual({
       supported: true,
-      preserves: true,
+      preserves: false,
     });
     expect(CAPABILITY_MATRIX.AD.AD.parallel).toEqual({
       supported: true,
@@ -51,6 +51,10 @@ describe("conversion rules", () => {
       supported: true,
       preserves: false,
     });
+    expect(CAPABILITY_MATRIX.AD.SD.fork).toEqual({
+      supported: true,
+      preserves: false,
+    });
     expect(CAPABILITY_MATRIX.SD.SMD.fork).toEqual({
       supported: false,
       preserves: false,
@@ -60,7 +64,7 @@ describe("conversion rules", () => {
       preserves: true,
     });
     expect(CONVERSION_RULES.map(({ id }) => id)).toContain(
-      "provisional.smd-par.to-ad.fork-join",
+      "assignment.parallel.to-ad.fork-join",
     );
   });
 
@@ -75,37 +79,31 @@ describe("conversion rules", () => {
     const ad = convertDocument(document, { source: "SMD", target: "AD" });
 
     expect(smd.output).toContain(
-      "System = ref A par ref B >> ref Done",
+      "System = (ref A par ref B) >> ref Done",
     );
     expect(ad.output).toContain(
       "System = fork(ref A, ref B) >> join >> ref Done",
     );
     expect(ad.appliedRules).toContain(
-      "provisional.smd-par.to-ad.fork-join",
+      "assignment.parallel.to-ad.fork-join",
     );
     expect(smd.reparsed).toBe(true);
     expect(ad.reparsed).toBe(true);
   });
 
-  it.each(["SD", "AD"] as const)(
-    "preserves %s par when converting to AD because no cross-profile equivalence is confirmed",
-    (source) => {
-      const parsed = parseProgram("System = i1 par i2");
-      expect(parsed.ast).not.toBeNull();
+  it("preserves parallel notation when the source and target are both AD", () => {
+    const parsed = parseProgram("System = i1 par i2");
+    expect(parsed.ast).not.toBeNull();
 
-      const result = convertDocument(
-        conversionDocumentFromSyntaxAst(parsed.ast!),
-        { source, target: "AD" },
-      );
+    const result = convertDocument(
+      conversionDocumentFromSyntaxAst(parsed.ast!),
+      { source: "AD", target: "AD" },
+    );
 
-      expect(result.output).toBe("System = i1 par i2");
-      expect(result.appliedRules).toContain("core.parallel.preserve");
-      expect(result.appliedRules).not.toContain(
-        "provisional.smd-par.to-ad.fork-join",
-      );
-      expect(result.reparsed).toBe(true);
-    },
-  );
+    expect(result.output).toBe("System = i1 par i2");
+    expect(result.appliedRules).toContain("core.parallel.preserve");
+    expect(result.reparsed).toBe(true);
+  });
 
   it("lowers an adjacent default AD fork/join pair to SMD parallel completion", () => {
     const parsed = parseProgram(
@@ -119,10 +117,26 @@ describe("conversion rules", () => {
     );
 
     expect(result.output).toContain(
-      "System = ref A par ref B >> ref Done",
+      "System = (ref A par ref B) >> ref Done",
     );
     expect(result.appliedRules).toContain(
-      "ad.fork-join.to-smd.orthogonal-completion",
+      "assignment.ad-fork-join.to-smd.orthogonal-completion",
+    );
+    expect(result.reparsed).toBe(true);
+  });
+
+  it("lowers an adjacent default AD fork/join pair to an SD parallel fragment", () => {
+    const parsed = parseProgram("System = fork(i1 . C, i2 . ©) >> join >> i3");
+    expect(parsed.ast).not.toBeNull();
+
+    const result = convertDocument(
+      conversionDocumentFromSyntaxAst(parsed.ast!),
+      { source: "AD", target: "SD" },
+    );
+
+    expect(result.output).toBe("System = ((i1 . C) par (i2 . ©)) >> i3");
+    expect(result.appliedRules).toContain(
+      "assignment.ad-fork-join.to-sd.parallel-fragment",
     );
     expect(result.reparsed).toBe(true);
   });
@@ -155,7 +169,7 @@ describe("conversion rules", () => {
     );
 
     expect(result.status).toBe("success_with_warnings");
-    expect(result.output).toBe("System = i1 . (ref A alt i2) par C\nA = i3");
+    expect(result.output).toBe("System = (i1 . (ref A alt i2)) par C\nA = i3");
     expect(result.reparsed).toBe(true);
     expect(result.appliedRules).toContain("core.parallel.preserve");
     expect(result.diagnostics.map(({ code }) => code)).toEqual([
@@ -259,7 +273,7 @@ describe("conversion rules", () => {
     );
 
     expect(result.output).toBe(
-      'System = (["Nested"]: i1 . C alt 0) >> i2 . ©',
+      'System = (["Nested"]: (i1 . C) alt 0) >> (i2 . ©)',
     );
     expect(result.reparsed).toBe(true);
   });

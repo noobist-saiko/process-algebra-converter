@@ -78,12 +78,12 @@ describe("application workflow", () => {
 
     expect(smd.status).toBe("success");
     expect(ad.status).toBe("success");
-    expect(smd.output).toContain("System = ref A par ref B >> ref Done");
+    expect(smd.output).toContain("System = (ref A par ref B) >> ref Done");
     expect(ad.output).toContain(
       "System = fork(ref A, ref B) >> join >> ref Done",
     );
     expect(ad.appliedRules).toContain(
-      "provisional.smd-par.to-ad.fork-join",
+      "assignment.parallel.to-ad.fork-join",
     );
     expect(smd.reparsed).toBe(true);
     expect(ad.reparsed).toBe(true);
@@ -96,9 +96,9 @@ describe("application workflow", () => {
     const smd = convertSource(source, "AD", "SMD");
 
     expect(smd.status).toBe("success");
-    expect(smd.output).toContain("System = ref A par ref B >> ref Done");
+    expect(smd.output).toContain("System = (ref A par ref B) >> ref Done");
     expect(smd.appliedRules).toContain(
-      "ad.fork-join.to-smd.orthogonal-completion",
+      "assignment.ad-fork-join.to-smd.orthogonal-completion",
     );
     expect(smd.reparsed).toBe(true);
   });
@@ -134,7 +134,7 @@ describe("application workflow", () => {
       expect(guarded.output).toContain("guard[x > 0]");
       expect(guarded.output).toContain("guard[x <= 0]");
       expect(guarded.reparsed).toBe(true);
-      expect(optional.output).toBe("System = i1 . C alt C");
+      expect(optional.output).toBe("System = (i1 . C) alt C");
       expect(optional.reparsed).toBe(true);
     },
   );
@@ -165,7 +165,7 @@ describe("application workflow", () => {
       );
 
       expect(result.output).toBe(
-        "System = i1 . C alt i2 . © alt 0 alt ◉",
+        "System = (i1 . C) alt (i2 . ©) alt 0 alt ◉",
       );
       expect(result.reparsed).toBe(true);
     },
@@ -199,5 +199,65 @@ describe("application workflow", () => {
     const smd = convertSource(ad.output!, "AD", "SMD");
     expect(smd.output).toBe(ad.output);
     expect(smd.reparsed).toBe(true);
+  });
+
+  const parallel = "System = ((i1 . C) par (i2 . C)) >> (i3 . C)";
+  const forkJoin = "System = fork(i1 . C, i2 . C) >> join >> (i3 . C)";
+
+  it.each(DIRECTED_PAIRS)(
+    "converts closed parallel with one shared continuation from %s to %s",
+    (source, target) => {
+      const result = convertSource(source === "AD" ? forkJoin : parallel, source, target);
+
+      expect(result.output).toBe(target === "AD" ? forkJoin : parallel);
+      expect(result.reparsed).toBe(true);
+      if (source === "AD" && target === "SD") {
+        expect(result.appliedRules).toContain("assignment.ad-fork-join.to-sd.parallel-fragment");
+      }
+    },
+  );
+
+  it.each(["SD", "SMD"] as const)("round-trips closed parallel from %s via AD", (source) => {
+    const ad = convertSource(parallel, source, "AD");
+    const roundTrip = convertSource(ad.output!, "AD", source);
+
+    expect(roundTrip.output).toBe(parallel);
+    expect(roundTrip.reparsed).toBe(true);
+  });
+
+  it.each([
+    ["unterminated branch", "System = (i1 par (i2 . C)) >> i3"],
+    ["terminal branch", "System = ((i1 . 0) par (i2 . C)) >> i3"],
+    ["missing reference", "System = (ref Missing par (i2 . C)) >> i3"],
+    ["recursive reference", "System = (ref Loop par (i2 . C)) >> i3\nLoop = i1 . ref Loop"],
+    ["recursive behavior reference", "System = (((-, -, behavior[ref Loop]) . C) par (i2 . C)) >> i3\nLoop = (-, -, behavior[ref Loop]) . C"],
+    ["nested parallel", "System = (((i1 . C) par (i2 . C)) par (i3 . C)) >> i4"],
+  ])("rejects an unsupported AD synchronization with a %s", (_name, input) => {
+    const result = convertSource(input, "SD", "AD");
+
+    expect(result.status).toBe("unsupported");
+    expect(result.output).toBeNull();
+    expect(result.diagnostics.map(({ code }) => code)).toContain(
+      "CONVERSION_PARALLEL_REQUIRES_CLOSED_BRANCHES",
+    );
+  });
+
+  it("rejects an AD fork with a terminal branch even when joined", () => {
+    const result = convertSource("System = fork(i1 . 0, i2 . C) >> join >> i3", "AD", "SD");
+
+    expect(result.status).toBe("unsupported");
+    expect(result.output).toBeNull();
+    expect(result.diagnostics.map(({ code }) => code)).toContain(
+      "CONVERSION_PARALLEL_REQUIRES_CLOSED_BRANCHES",
+    );
+  });
+
+  it("rejects an AD join without its adjacent fork", () => {
+    const result = convertSource("System = join >> i3", "AD", "SD");
+
+    expect(result.status).toBe("unsupported");
+    expect(result.diagnostics.map(({ code }) => code)).toContain(
+      "CONVERSION_JOIN_REQUIRES_ADJACENT_FORK",
+    );
   });
 });

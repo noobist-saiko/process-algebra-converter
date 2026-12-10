@@ -3,6 +3,7 @@ import type { Diagnostic, DiagramType } from "../shared/types";
 import type { ConversionResult } from "../application/result-types";
 import type { ConversionDocument, ProcessNode } from "./conversion-model";
 import { findConversionRule } from "./rules";
+import { createParallelCompletionCheck } from "./parallel-completion";
 import {
   formatAugmentedInteraction,
   formatRegionAttributes,
@@ -16,6 +17,11 @@ interface ConvertOptions {
 interface RenderedNode {
   text: string;
   precedence: number;
+  appendToChain?: boolean;
+}
+
+interface RenderOptions extends ConvertOptions {
+  branchesContinue: ReturnType<typeof createParallelCompletionCheck>;
 }
 
 const PRECEDENCE: Record<ProcessNode["kind"], number> = {
@@ -46,9 +52,20 @@ function warning(
   };
 }
 
+function openParallelWarning(
+  options: ConvertOptions,
+  equationName: string,
+): Diagnostic {
+  return warning(
+    "CONVERSION_PARALLEL_REQUIRES_CLOSED_BRANCHES",
+    `Cannot convert parallel behavior from ${options.source} to ${options.target}; each branch must reach C or © without nested concurrency or unresolved or recursive references.`,
+    equationName,
+  );
+}
+
 function renderNode(
   node: ProcessNode,
-  options: ConvertOptions,
+  options: RenderOptions,
   equationName: string,
   diagnostics: Diagnostic[],
   appliedRules: Set<string>,
@@ -81,7 +98,9 @@ function renderNode(
     return null;
   }
 
-  appliedRules.add(rule.id);
+  if (node.kind !== "parallel" || rule.action !== "transform") {
+    appliedRules.add(rule.id);
+  }
 
   switch (node.kind) {
     case "interaction":
@@ -135,10 +154,14 @@ function renderNode(
         const next = node.elements[index + 1];
         if (
           options.source === "AD" &&
-          options.target === "SMD" &&
+          (options.target === "SMD" || options.target === "SD") &&
           element.kind === "fork" &&
           next?.kind === "join"
         ) {
+          if (!options.branchesContinue(element.branches)) {
+            diagnostics.push(openParallelWarning(options, equationName));
+            return null;
+          }
           const transformRule = findConversionRule(
             options.source,
             options.target,
@@ -185,6 +208,10 @@ function renderNode(
       );
     case "parallel":
       if (rule.action === "transform" && options.target === "AD") {
+        if (!options.branchesContinue(node.branches)) {
+          diagnostics.push(openParallelWarning(options, equationName));
+          return null;
+        }
         const fork = renderFork(
           node.branches,
           options,
@@ -193,9 +220,11 @@ function renderNode(
           appliedRules,
         );
         if (!fork) return null;
+        appliedRules.add(rule.id);
         return {
           text: `${fork.text} >> join`,
           precedence: PRECEDENCE.continuation_chain,
+          appendToChain: true,
         };
       }
       return renderComposite(
@@ -226,7 +255,7 @@ function renderNode(
         diagnostics.push(
           warning(
             "CONVERSION_FORK_REQUIRES_ADJACENT_JOIN",
-            "AD to SMD conversion currently supports only a default fork immediately followed by join in the same '>>' chain.",
+            `AD to ${options.target} conversion currently supports only a default fork immediately followed by join in the same '>>' chain.`,
             equationName,
           ),
         );
@@ -240,13 +269,23 @@ function renderNode(
         appliedRules,
       );
     case "join":
+      if (rule.action === "transform") {
+        diagnostics.push(
+          warning(
+            "CONVERSION_JOIN_REQUIRES_ADJACENT_FORK",
+            `AD to ${options.target} conversion supports a default join only when it immediately follows its fork in the same '>>' chain.`,
+            equationName,
+          ),
+        );
+        return null;
+      }
       return { text: "join", precedence: PRECEDENCE.join };
   }
 }
 
 function renderFork(
   branches: ProcessNode[],
-  options: ConvertOptions,
+  options: RenderOptions,
   equationName: string,
   diagnostics: Diagnostic[],
   appliedRules: Set<string>,
@@ -265,7 +304,7 @@ function renderComposite(
   children: ProcessNode[],
   operator: "." | ">>" | "alt" | "par",
   precedence: number,
-  options: ConvertOptions,
+  options: RenderOptions,
   equationName: string,
   diagnostics: Diagnostic[],
   appliedRules: Set<string>,
@@ -274,11 +313,16 @@ function renderComposite(
     renderNode(child, options, equationName, diagnostics, appliedRules),
   );
   if (rendered.some((child) => child === null)) return null;
+  if (rendered.length === 1) return rendered[0];
 
   const text = (rendered as RenderedNode[])
-    .map((child) =>
-      child.precedence < precedence ? `(${child.text})` : child.text,
-    )
+    .map((child) => {
+      // The course grammar requires grouping when composing operators.
+      // A generated fork/join pair stays adjacent within its containing chain.
+      const group = child.precedence < PRECEDENCE.interaction &&
+        !(operator === ">>" && child.appendToChain);
+      return group ? `(${child.text})` : child.text;
+    })
     .join(` ${operator} `);
   return { text, precedence };
 }
@@ -299,6 +343,10 @@ export function convertDocument(
     };
   }
   const appliedRules = new Set<string>();
+  const renderOptions: RenderOptions = {
+    ...options,
+    branchesContinue: createParallelCompletionCheck(document),
+  };
   const outputEquations: string[] = [];
   let unsupported = false;
 
@@ -335,7 +383,7 @@ export function convertDocument(
   for (const equation of document.equations) {
     const expression = renderNode(
       equation.expression,
-      options,
+      renderOptions,
       equation.name,
       diagnostics,
       appliedRules,
