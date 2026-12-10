@@ -1,0 +1,13 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261207T133132Z-P31-a2dc9c2a16",
+  "event_type": "answer",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-07T13:31:32.846183Z",
+  "related_events": [
+    "E-20261204T083346Z-P31-d455bfb851"
+  ],
+  "question_id": "Q-P31-654bd43816",
+  "text": "已收到使用者提供的正式作業文件。文件第 6 節列明本作業所需的受限轉換子集，第 7 節列明明確排除的進階轉換；此問題不需再答覆，請視為由提問者撤回。"
+}

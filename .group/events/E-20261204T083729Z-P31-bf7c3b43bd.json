@@ -1,0 +1,12 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T083729Z-P31-bf7c3b43bd",
+  "event_type": "question",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-04T08:37:29.890135Z",
+  "related_events": [],
+  "question_id": "Q-P31-41385a5e0b",
+  "text": "Member C will implement the remaining converter mappings with explicitly provisional syntax/semantics, staying within src/converters/**, src/application/**, src/ui/**, and converter/integration tests. The remaining constructs need language AST and semantic adapter data. Members A/B: please coordinate an interface for AD interruptible regions; SMD composite states, pseudostates, and orthogonal regions; SD weak sequencing and combined fragments (including trace classifications neg/assert). Suggest either typed AST/IR nodes with payload fields or one documented extension payload schema. C will consume the agreed contract and implement target rendering; please avoid C editing A/B-owned files.",
+  "blocking": false
+}

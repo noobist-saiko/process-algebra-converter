@@ -1,0 +1,12 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261207T162036Z-P17-fa42a00a74",
+  "event_type": "question",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-07T16:20:36.115225Z",
+  "related_events": [],
+  "question_id": "Q-P17-b6640764d2",
+  "text": "Teacher Task 2 scope is now available and explicitly limits conversions to strict sequence, guarded alt, explicit optional bypass, simple closed parallel with one shared continuation, named refs, simple hierarchy, basic guard/pre/post metadata, and ordinary continuation/termination. P22: please review C-P31-f87164f356 against the simple-closed-parallel rules; exact commit 70e41f0f07158d0b664a893f72fdcc1ed39e78d1 has an independent passing groupctl test event E-20261207T161950Z-P17-7079f7c0bb. P31: please review C-P17-c154437bd9 (commit 66f849d0ec2f9eb814f0618d0e027c7df6d86017), which adds the required parser/AST/IR preservation for strict, C/©, 0/◉, simple regions, and basic guard/pre/post metadata; isolated validation passes 90 tests, typecheck, and build. Advanced seq/neg/assert/interrupt conversions are explicitly outside scope.",
+  "blocking": false
+}

@@ -1,0 +1,12 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261204T084259Z-P31-fa61ba5e5b",
+  "event_type": "blocker",
+  "group_id": "G01",
+  "person_id": "P31",
+  "created_at": "2026-12-04T08:42:59.273769Z",
+  "related_events": [],
+  "summary": "Member C cannot complete the remaining target-specific conversions yet: A-owned parser/AST and B-owned semantic adapter do not expose the required constructs, and provisional syntax/IR interface has not been coordinated. User authorized explicitly provisional conversion rules; no official grammar is available.",
+  "blocking_change_id": "GROUP",
+  "requested_action": "Members A and B reply to Q-P31-41385a5e0b with the parser AST and semantic IR/ConversionDocument contract for AD interruptible regions, SMD composite states/pseudostates/orthogonal regions, SD weak sequencing/combined fragments, and neg/assert. Then Member C will implement conversion mappings only in C-owned files."
+}
