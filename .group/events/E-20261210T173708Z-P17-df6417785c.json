@@ -1,0 +1,22 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261210T173708Z-P17-df6417785c",
+  "event_type": "review",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-10T17:37:08.271384Z",
+  "related_events": [
+    "E-20261210T145422Z-P31-eb36887628"
+  ],
+  "change_id": "C-P31-f406fc43b7",
+  "verdict": "accept",
+  "summary": "The Convert To menu excludes the source form, selects a valid fallback when the source changes, and clears prior output when either selection changes. The workflow still uses the existing conversion and diagnostics pipeline.",
+  "issues": [],
+  "tests_run": [
+    "E-20261210T173525Z-P17-98431dda6e: 113 tests, TypeScript and production build passed at the C commit."
+  ],
+  "inspected_commit": "3b4f13aae2de5c0b5131c5cd75ba849ef657bcab",
+  "evidence": [
+    "In Chrome on the B+C snapshot c4f8fe3, exercised all six directed conversions, selection fallback and output clearing."
+  ]
+}
