@@ -79,13 +79,16 @@ describe("semantic analyzer", () => {
     });
   });
 
-  it("reports top-level and unreferenced continuations as unresolved", () => {
+  it("treats the final entry continuation as normal end and reports unreferenced continuations", () => {
     const topLevel = analyzeProgram(mustParse("System = i1 . C"));
-    expect(topLevel.status).toBe("valid_incomplete");
-    expect(topLevel.diagnostics[0]).toMatchObject({
-      code: SEMANTIC_DIAGNOSTIC_CODES.unresolvedContinuation,
-      severity: "warning",
-      equationName: "System",
+    expect(topLevel.status).toBe("valid_complete");
+    expect(topLevel.diagnostics).toEqual([]);
+    expect(topLevel.equations[0].expression).toMatchObject({
+      kind: "sequence",
+      elements: [
+        { kind: "interaction", name: "i1" },
+        { kind: "continuation", resolution: "resolved" },
+      ],
     });
 
     const unreferenced = analyzeProgram(mustParse("System = i1\nUnused = i2 . C"));
@@ -98,16 +101,16 @@ describe("semantic analyzer", () => {
   });
 
   it("uses the source continuation marker in the unresolved continuation warning", () => {
-    const copyright = analyzeProgram(mustParse("System = i1 . ©"));
+    const copyright = analyzeProgram(mustParse("System = i1\nUnused = i2 . ©"));
     expect(copyright.diagnostics).toHaveLength(1);
     expect(copyright.diagnostics[0]).toMatchObject({
       code: SEMANTIC_DIAGNOSTIC_CODES.unresolvedContinuation,
-      equationName: "System",
+      equationName: "Unused",
     });
     expect(copyright.diagnostics[0].message).toContain("Continuation '©'");
     expect(copyright.diagnostics[0].message).not.toContain("'C'");
 
-    const plain = analyzeProgram(mustParse("System = i1 . C"));
+    const plain = analyzeProgram(mustParse("System = i1\nUnused = i2 . C"));
     expect(plain.diagnostics[0].message).toContain("Continuation 'C'");
   });
 
@@ -295,7 +298,9 @@ describe("semantic analyzer", () => {
     expect(incompleteConversion.diagnostics.map(({ code }) => code)).toContain(
       "CONVERSION_UNRESOLVED_REFERENCE",
     );
-    expect(incompleteConversion.diagnostics.map(({ code }) => code)).toContain(
+    // The final C of the entry equation is a normal end, so only the missing
+    // reference makes this conversion incomplete.
+    expect(incompleteConversion.diagnostics.map(({ code }) => code)).not.toContain(
       "CONVERSION_UNRESOLVED_CONTINUATION",
     );
   });

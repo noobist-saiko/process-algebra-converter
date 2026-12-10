@@ -1,5 +1,9 @@
 import { useRef, useState } from "react";
-import { analyzeSource, convertSource } from "../application/workflow";
+import {
+  analyzeSource,
+  convertSource,
+  getConversionTargets,
+} from "../application/workflow";
 import type { AnalysisResult, ConversionResult } from "../application/result-types";
 import { DIAGRAM_TYPES, type DiagramType } from "../shared/types";
 
@@ -31,6 +35,7 @@ function conversionLabel(result: ConversionResult | null): string {
 
 export default function App() {
   const [sourceType, setSourceType] = useState<DiagramType>("SMD");
+  const [targetType, setTargetType] = useState<DiagramType>("AD");
   const [input, setInput] = useState(EXAMPLE_INPUT);
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [conversion, setConversion] = useState<ConversionResult | null>(null);
@@ -92,7 +97,12 @@ export default function App() {
             <select
               value={sourceType}
               onChange={(event) => {
-                setSourceType(event.target.value as DiagramType);
+                const nextSource = event.target.value as DiagramType;
+                setSourceType(nextSource);
+                if (targetType === nextSource) {
+                  const fallbackTarget = getConversionTargets(nextSource)[0];
+                  if (fallbackTarget) setTargetType(fallbackTarget);
+                }
                 setConversion(null);
               }}
             >
@@ -140,12 +150,29 @@ export default function App() {
           <strong>Analysis:</strong> {analysisLabel(analysis)}
         </div>
 
-        <div className="conversion-actions" aria-label="Conversion targets">
-          {DIAGRAM_TYPES.filter((target) => target !== sourceType).map((target) => (
-            <button key={target} type="button" onClick={() => runConversion(target)}>
-              Convert to {target}
-            </button>
-          ))}
+        <div className="conversion-actions" aria-label="Conversion">
+          <label htmlFor="conversion-target">Convert To</label>
+          <select
+            id="conversion-target"
+            value={targetType}
+            onChange={(event) => {
+              setTargetType(event.target.value as DiagramType);
+              setConversion(null);
+            }}
+          >
+            {getConversionTargets(sourceType).map((target) => (
+              <option key={target} value={target}>
+                {target}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => runConversion(targetType)}
+            aria-label={`Convert from ${sourceType} to ${targetType}`}
+          >
+            Convert
+          </button>
         </div>
 
         <div className="status conversion-status" role="status" aria-live="polite">

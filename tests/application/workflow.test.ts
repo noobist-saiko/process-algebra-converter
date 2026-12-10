@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { analyzeSource, convertSource } from "../../src/application/workflow";
+import {
+  analyzeSource,
+  convertSource,
+  getConversionTargets,
+} from "../../src/application/workflow";
 import { SEMANTIC_DIAGNOSTIC_CODES } from "../../src/diagnostics";
 
 const DIRECTED_PAIRS = [
@@ -12,6 +16,14 @@ const DIRECTED_PAIRS = [
 ] as const;
 
 describe("application workflow", () => {
+  it.each([
+    ["SD", ["SMD", "AD"]],
+    ["SMD", ["SD", "AD"]],
+    ["AD", ["SD", "SMD"]],
+  ] as const)("offers Convert To choices from %s", (source, targets) => {
+    expect(getConversionTargets(source)).toEqual(targets);
+  });
+
   it("uses the semantic provider to report completeness and references", () => {
     const result = analyzeSource("System = ref Missing");
 
@@ -30,14 +42,14 @@ describe("application workflow", () => {
     expect(result.diagnostics).toEqual([]);
   });
 
-  it("reports an entry equation continuation as unresolved", () => {
-    const result = analyzeSource("System = i1 . C");
+  it("reports an unreferenced equation continuation as unresolved", () => {
+    const result = analyzeSource("System = i1\nUnused = i2 . C");
 
     expect(result.status).toBe("valid_incomplete");
     expect(result.diagnostics[0]).toMatchObject({
       code: SEMANTIC_DIAGNOSTIC_CODES.unresolvedContinuation,
       severity: "warning",
-      equationName: "System",
+      equationName: "Unused",
     });
   });
 

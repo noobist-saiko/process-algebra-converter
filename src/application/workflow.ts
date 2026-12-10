@@ -3,10 +3,14 @@ import { parseProgram } from "../language/parser";
 import { convertDocument } from "../converters/convert";
 import type { ConversionDocument } from "../converters/conversion-model";
 import { provideConversionDocument } from "../semantic/to-conversion-document";
-import type { DiagramType } from "../shared/types";
+import { DIAGRAM_TYPES, type DiagramType } from "../shared/types";
 import type { AnalysisResult, ConversionResult } from "./result-types";
 
 export type ConversionDocumentProvider = (ast: ProgramNode) => ConversionDocument;
+
+export function getConversionTargets(sourceType: DiagramType): DiagramType[] {
+  return DIAGRAM_TYPES.filter((type) => type !== sourceType);
+}
 
 interface SourceAnalysis {
   result: AnalysisResult;
