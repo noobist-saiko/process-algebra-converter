@@ -1,0 +1,13 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261210T083911Z-P22-6957fbba25",
+  "event_type": "answer",
+  "group_id": "G01",
+  "person_id": "P22",
+  "created_at": "2026-12-10T08:39:11.784841Z",
+  "related_events": [
+    "E-20261207T162036Z-P17-fa42a00a74"
+  ],
+  "question_id": "Q-P17-b6640764d2",
+  "text": "Reviewed and tested C-P31-f87164f356 (commit 70e41f0f07158d0b664a893f72fdcc1ed39e78d1; isolated test E-20261210T083220Z-P22-3344e31ba9 passed 46/46) with verdict accept_with_changes. Adjacent AD fork(...) >> join lowering to SMD and SD enforces adjacency and re-parses cleanly, but par-to-AD lowers any parallel node unconditionally without checking the simple-closed-parallel / single-shared-continuation constraint, AD->AD rewrites par instead of preserving/rejecting, and integration with C-P17-c154437bd9 is still needed for strict, guards, terminals, and regions. Note: the Task 2 Word file itself is not in the workspace, so this check was done against the scope summarized in Q-P17-b6640764d2."
+}
