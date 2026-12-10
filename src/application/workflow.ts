@@ -1,52 +1,73 @@
+import type { ProgramNode } from "../language/ast";
 import { parseProgram } from "../language/parser";
-import type { DiagramType, Diagnostic } from "../shared/types";
 import { convertDocument } from "../converters/convert";
-import {
-  conversionDocumentFromSyntaxAst,
-} from "../converters/from-syntax-ast";
 import type { ConversionDocument } from "../converters/conversion-model";
+import { provideConversionDocument } from "../semantic/to-conversion-document";
+import type { DiagramType } from "../shared/types";
 import type { AnalysisResult, ConversionResult } from "./result-types";
 
-export type ConversionDocumentProvider = (
-  ast: NonNullable<AnalysisResult["ast"]>,
-) => ConversionDocument;
+export type ConversionDocumentProvider = (ast: ProgramNode) => ConversionDocument;
 
-/**
- * Checks syntax only. Completeness and reference resolution are owned by
- * Member B and must be reported as not checked until a semantic provider exists.
- */
-export function analyzeSource(source: string): AnalysisResult {
+interface SourceAnalysis {
+  result: AnalysisResult;
+  document?: ConversionDocument;
+}
+
+function analyzeSourceWithDocument(
+  source: string,
+  provideDocument: ConversionDocumentProvider,
+): SourceAnalysis {
   const parsed = parseProgram(source);
   if (!parsed.ast || parsed.diagnostics.length > 0) {
     return {
-      status: "syntax_error",
-      syntaxValid: false,
-      diagnostics: parsed.diagnostics,
+      result: {
+        status: "syntax_error",
+        syntaxValid: false,
+        diagnostics: parsed.diagnostics,
+      },
     };
   }
 
+  const document = provideDocument(parsed.ast);
+  const status =
+    document.completeness === "complete"
+      ? "valid_complete"
+      : document.completeness === "incomplete"
+        ? "valid_incomplete"
+        : "not_checked";
+
   return {
-    status: "not_checked",
-    syntaxValid: true,
-    ast: parsed.ast,
-    diagnostics: [
-      {
-        code: "SEMANTIC_ANALYSIS_PENDING",
-        severity: "information",
-        message:
-          "Syntax is valid. Reference resolution and completeness are not checked until Member B's semantic analyzer is connected.",
-      },
-    ],
+    document,
+    result: {
+      status,
+      syntaxValid: true,
+      ast: parsed.ast,
+      diagnostics: document.diagnostics ?? [],
+    },
   };
+}
+
+/**
+ * Parses source text and connects Member B's analyzer through the converter
+ * contract. A different semantic provider can be injected for focused tests.
+ */
+export function analyzeSource(
+  source: string,
+  provideDocument: ConversionDocumentProvider = provideConversionDocument,
+): AnalysisResult {
+  return analyzeSourceWithDocument(source, provideDocument).result;
 }
 
 export function convertSource(
   source: string,
   sourceType: DiagramType,
   target: DiagramType,
-  provideDocument: ConversionDocumentProvider = conversionDocumentFromSyntaxAst,
+  provideDocument: ConversionDocumentProvider = provideConversionDocument,
 ): ConversionResult {
-  const analysis = analyzeSource(source);
+  const { result: analysis, document } = analyzeSourceWithDocument(
+    source,
+    provideDocument,
+  );
   if (!analysis.ast) {
     return {
       status: "syntax_error",
@@ -58,17 +79,22 @@ export function convertSource(
     };
   }
 
-  const document = provideDocument(analysis.ast);
-  const conversion = convertDocument(document, {
-    source: sourceType,
-    target,
-  });
-  const analysisNotes = analysis.diagnostics.filter(
-    (diagnostic: Diagnostic) => diagnostic.severity === "information",
-  );
+  if (!document) {
+    return {
+      status: "unsupported",
+      target,
+      output: null,
+      diagnostics: [
+        {
+          code: "SEMANTIC_DOCUMENT_MISSING",
+          severity: "error",
+          message: "Semantic analysis did not provide a conversion document.",
+        },
+      ],
+      appliedRules: [],
+      reparsed: false,
+    };
+  }
 
-  return {
-    ...conversion,
-    diagnostics: [...analysisNotes, ...conversion.diagnostics],
-  };
+  return convertDocument(document, { source: sourceType, target });
 }

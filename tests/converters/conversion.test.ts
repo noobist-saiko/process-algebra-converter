@@ -11,29 +11,138 @@ import { parseProgram } from "../../src/language/parser";
 import { DIAGRAM_TYPES } from "../../src/shared/types";
 
 describe("conversion rules", () => {
-  it("declares the shared core constructs as preserved in every profile", () => {
-    const constructs: CapabilityConstruct[] = [
+  it("declares shared constructs and target-specific fork/join capabilities", () => {
+    const sharedConstructs: CapabilityConstruct[] = [
       "interaction",
       "continuation",
       "reference",
       "sequence",
+      "continuation_chain",
       "alternative",
-      "parallel",
-      "extension",
     ];
 
     for (const diagram of DIAGRAM_TYPES) {
-      for (const construct of constructs) {
+      for (const construct of sharedConstructs) {
         for (const target of DIAGRAM_TYPES) {
-          const supported = construct !== "extension";
           expect(CAPABILITY_MATRIX[diagram][target][construct]).toEqual({
-            supported,
-            preserves: supported,
+            supported: true,
+            preserves: true,
           });
         }
       }
     }
-    expect(CONVERSION_RULES).toHaveLength(7);
+    expect(CAPABILITY_MATRIX.SMD.AD.parallel).toEqual({
+      supported: true,
+      preserves: false,
+    });
+    expect(CAPABILITY_MATRIX.SD.AD.parallel).toEqual({
+      supported: true,
+      preserves: true,
+    });
+    expect(CAPABILITY_MATRIX.AD.AD.parallel).toEqual({
+      supported: true,
+      preserves: true,
+    });
+    expect(CAPABILITY_MATRIX.AD.SMD.fork).toEqual({
+      supported: true,
+      preserves: false,
+    });
+    expect(CAPABILITY_MATRIX.AD.SMD.join).toEqual({
+      supported: true,
+      preserves: false,
+    });
+    expect(CAPABILITY_MATRIX.SD.SMD.fork).toEqual({
+      supported: false,
+      preserves: false,
+    });
+    expect(CAPABILITY_MATRIX.AD.AD.fork).toEqual({
+      supported: true,
+      preserves: true,
+    });
+    expect(CONVERSION_RULES.map(({ id }) => id)).toContain(
+      "provisional.smd-par.to-ad.fork-join",
+    );
+  });
+
+  it("produces different SMD and AD equations for synchronized parallel behavior", () => {
+    const parsed = parseProgram(
+      "System = (ref A par ref B) >> ref Done\nA = i1 >> C\nB = i2 >> C\nDone = i3",
+    );
+    expect(parsed.ast).not.toBeNull();
+    const document = conversionDocumentFromSyntaxAst(parsed.ast!);
+
+    const smd = convertDocument(document, { source: "SMD", target: "SMD" });
+    const ad = convertDocument(document, { source: "SMD", target: "AD" });
+
+    expect(smd.output).toContain(
+      "System = ref A par ref B >> ref Done",
+    );
+    expect(ad.output).toContain(
+      "System = fork(ref A, ref B) >> join >> ref Done",
+    );
+    expect(ad.appliedRules).toContain(
+      "provisional.smd-par.to-ad.fork-join",
+    );
+    expect(smd.reparsed).toBe(true);
+    expect(ad.reparsed).toBe(true);
+  });
+
+  it.each(["SD", "AD"] as const)(
+    "preserves %s par when converting to AD because no cross-profile equivalence is confirmed",
+    (source) => {
+      const parsed = parseProgram("System = i1 par i2");
+      expect(parsed.ast).not.toBeNull();
+
+      const result = convertDocument(
+        conversionDocumentFromSyntaxAst(parsed.ast!),
+        { source, target: "AD" },
+      );
+
+      expect(result.output).toBe("System = i1 par i2");
+      expect(result.appliedRules).toContain("core.parallel.preserve");
+      expect(result.appliedRules).not.toContain(
+        "provisional.smd-par.to-ad.fork-join",
+      );
+      expect(result.reparsed).toBe(true);
+    },
+  );
+
+  it("lowers an adjacent default AD fork/join pair to SMD parallel completion", () => {
+    const parsed = parseProgram(
+      "System = fork(ref A, ref B) >> join >> ref Done\nA = i1 >> C\nB = i2 >> C\nDone = i3",
+    );
+    expect(parsed.ast).not.toBeNull();
+
+    const result = convertDocument(
+      conversionDocumentFromSyntaxAst(parsed.ast!),
+      { source: "AD", target: "SMD" },
+    );
+
+    expect(result.output).toContain(
+      "System = ref A par ref B >> ref Done",
+    );
+    expect(result.appliedRules).toContain(
+      "ad.fork-join.to-smd.orthogonal-completion",
+    );
+    expect(result.reparsed).toBe(true);
+  });
+
+  it("rejects an AD fork without an adjacent default join when targeting SMD", () => {
+    const parsed = parseProgram("System = fork(i1, i2) >> i3");
+    expect(parsed.ast).not.toBeNull();
+
+    const result = convertDocument(
+      conversionDocumentFromSyntaxAst(parsed.ast!),
+      { source: "AD", target: "SMD" },
+    );
+
+    expect(result.status).toBe("unsupported");
+    expect(result.output).toBeNull();
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({
+        code: "CONVERSION_FORK_REQUIRES_ADJACENT_JOIN",
+      }),
+    );
   });
 
   it("preserves core expression structure and reparses generated target text", () => {
@@ -42,7 +151,7 @@ describe("conversion rules", () => {
 
     const result = convertDocument(
       conversionDocumentFromSyntaxAst(parsed.ast!),
-      { source: "SD", target: "AD" },
+      { source: "SD", target: "SMD" },
     );
 
     expect(result.status).toBe("success_with_warnings");

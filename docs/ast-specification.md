@@ -13,8 +13,11 @@ The syntax AST records what the user wrote. It is intentionally separate from th
 - `Continuation`: the reserved identifier `C` when used in an expression.
 - `Reference`: `ref` followed by an equation name.
 - `Sequence`: two or more expressions joined with `.`.
+- `ContinuationChain`: two or more process terms joined with `>>`.
 - `Parallel`: two or more expressions joined with `par`.
 - `Alternative`: two or more expressions joined with `alt`.
+- `Fork`: two or more explicit concurrent branches in `fork(...)`.
+- `Join`: the default AND synchronization written as `join`.
 - `Parenthesized`: an expression explicitly surrounded by parentheses.
 
 Every node contains a `SourceSpan`. Positions are one-based for line and column, zero-based for absolute offset, and the end position is exclusive.
