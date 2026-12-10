@@ -101,6 +101,13 @@ button:disabled {
   font-weight: 700;
 }
 
+.conversion-actions label {
+  align-self: center;
+  color: #526078;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 .editor-label {
   display: block;
   margin: 1.4rem 0 0.5rem;
@@ -211,7 +218,7 @@ select:focus-visible {
   }
 
   .toolbar > *,
-  .conversion-actions button {
+  .conversion-actions > * {
     width: 100%;
   }
 }

@@ -6,16 +6,13 @@ Record unsupported constructs and incomplete semantic transformations here. The 
 
 ## Current converter limitations
 
-- The first target-specific subset is explicitly provisional: `>>`, default
-  `fork/join`, SMD orthogonal-completion `par` to AD default fork/join, and
-  adjacent AD default fork/join to SMD orthogonal completion. SD→AD and AD→AD
-  preserve `par`; no source-wide equivalence is claimed. Conditional joins,
-  ambiguous/non-adjacent join association, and all other SD/SMD/AD extensions
-  remain unsupported.
-- The parser and adapter now preserve `seq`, composite regions, pseudostates,
-  `neg`/`assert`, and interruptible regions as typed extension payloads. The
-  converter still reports them as unsupported until Member C registers an
-  evidence-backed target rule; no approximation is emitted silently.
+- Parallel synchronization conversion requires branches with an explicit
+  continuation on each path. Nested concurrency, terminating or open
+  branches, unresolved or recursive references, and conditional or
+  non-adjacent joins are outside that conversion rule.
+- The parser and adapter preserve `seq`, pseudostates, `neg`/`assert`, and
+  interruptible regions as typed extension payloads. The converter reports
+  unsupported transformations involving these constructs.
 - The current assignment explicitly excludes cross-diagram conversion of
   `seq`, `neg`, `assert`, interrupts, conditional joins, advanced events,
   history, and specialized pseudostates. Recognition is retained so these

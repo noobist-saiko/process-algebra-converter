@@ -1,0 +1,77 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261210T124916Z-P17-a37fd6925e",
+  "event_type": "integration_result",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-10T12:49:16.998964Z",
+  "related_events": [
+    "E-20261210T093024Z-P22-88e267a6d2"
+  ],
+  "change_id": "C-P22-0e06eb0c58",
+  "target_branch": "people/P17/language-core",
+  "result": "success",
+  "merge_commit": "49da6aa6454df0ef3395ac099a8c04d7043c6797",
+  "conflicts": [],
+  "conflict_resolution_summary": "Clean merge. Verified the semantic analyzer and regression coverage against the combined source.",
+  "verification": {
+    "build": "pass",
+    "tests": "pass",
+    "semantic_review": "pass"
+  },
+  "summary": "Integrated the reviewed semantic follow-up. The source diff matches the two reviewed files and preserves behavior references and source continuation markers alongside the existing assignment subset.",
+  "validation": {
+    "automated_result": "pass",
+    "results": [
+      {
+        "argv": [
+          "C:\\Users\\User\\AppData\\Local\\pipx\\pipx\\venvs\\groupctl\\Scripts\\python.exe",
+          "scripts/install_node_dependencies.py"
+        ],
+        "exit_code": 0,
+        "stdout": "✓ Lockfile passes supply-chain policies (verified 13d ago)\nLockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +44\n++++++++++++++++++++++++++++++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: C:\\Users\\User\\AppData\\Local\\pnpm\\store\\v11\n  Virtual store is at:             node_modules/.pnpm\n\n   ╭────────────────────────────────────────────────────────────────────────╮\n   │                                                                        │\n   │                  Update available! 11.25.0 → 12.28.0.                  │\n   │                  Changelog: https://pnpm.io/v/12.28.0                  │\n   │   To update, run: Invoke-WebRequest https://get.pnpm.io/install.ps1    │\n   │                 -UseBasicParsing | Invoke-Expression                   │\n   │                                                                        │\n   ╰────────────────────────────────────────────────────────────────────────╯\n\nProgress: resolved 44, reused 44, downloaded 0, added 40\nProgress: resolved 44, reused 44, downloaded 0, added 44, done\n\ndependencies:\n+ react 19.3.1\n+ react-dom 19.3.1\n\ndevDependencies:\n+ @types/react 19.3.3\n+ @types/react-dom 19.3.0\n+ @vitejs/plugin-react 6.3.0\n+ typescript 7.0.2\n+ vite 8.3.8\n+ vitest 5.1.2\n\nDone in 2.6s using pnpm v11.25.0\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/typescript/bin/tsc",
+          "-b",
+          "--pretty",
+          "false"
+        ],
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vitest/vitest.mjs",
+          "run"
+        ],
+        "exit_code": 0,
+        "stdout": "\n RUN  v5.1.2 C:/Users/User/AppData/Local/Temp/groupctl-test-8pffkczp/checkout\n\n\n Test Files  7 passed (7)\n      Tests  94 passed (94)\n   Start at  20:49:09\n   Duration  4.78s (transform 61%, import 31%, tests 5%, worker 3%)\n\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      },
+      {
+        "argv": [
+          "node",
+          "node_modules/vite/bin/vite.js",
+          "build"
+        ],
+        "exit_code": 0,
+        "stdout": "vite v8.3.8 building client environment for production...\ntransforming...\n✓ 28 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.55 kB │ gzip:  0.34 kB\ndist/assets/index--Z5j43dk.css    2.53 kB │ gzip:  1.13 kB\ndist/assets/index-eFZ3bBXR.js   258.85 kB │ gzip: 78.76 kB\n\n✓ built in 225ms\n",
+        "stderr": "",
+        "counts": null,
+        "evidence_state": "pass"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "protocol_version": "0.1",
+  "event_id": "E-20261210T123928Z-P17-1c7de546cd",
+  "event_type": "review",
+  "group_id": "G01",
+  "person_id": "P17",
+  "created_at": "2026-12-10T12:39:28.765662Z",
+  "related_events": [
+    "E-20261210T093024Z-P22-88e267a6d2"
+  ],
+  "change_id": "C-P22-0e06eb0c58",
+  "verdict": "accept",
+  "summary": "Accept the semantic follow-up. behavior[ref X] now participates in reference-table construction, completeness warnings, caller tracking and recursion detection, while preserving the augmented interaction metadata. Unresolved continuation diagnostics report the source marker.",
+  "issues": [],
+  "tests_run": [
+    "Detached checkout of b3ae9ec4a772da6c19a8ca4f97077dbaf8ea1d10: pnpm test (94 passed), pnpm typecheck and pnpm build passed."
+  ],
+  "inspected_commit": "b3ae9ec4a772da6c19a8ca4f97077dbaf8ea1d10",
+  "evidence": [
+    "Exercised the SMD-to-AD workflow with a defined behavior reference, a missing behavior reference alongside a plain reference, and an unresolved copyright-symbol continuation. The diagnostics and preserved, reparsable output matched expectations."
+  ]
+}
