@@ -28,3 +28,25 @@ export interface Diagnostic {
   equationName?: string;
   span?: SourceSpan;
 }
+
+/** Assignment-scoped structured data carried by an augmented interaction. */
+export interface AugmentedInteractionMetadata {
+  condition: {
+    guard?: string;
+  } | null;
+  wrapper: {
+    pre?: string;
+    post?: string;
+  } | null;
+  behavior: {
+    name?: string;
+    smdName?: string;
+    specification?: string;
+    reference?: string;
+  };
+}
+
+export type RegionAttributeData =
+  | { kind: "name"; value: string }
+  | { kind: "defer"; events: string[] }
+  | { kind: "invariant"; condition: string };

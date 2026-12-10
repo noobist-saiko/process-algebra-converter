@@ -17,11 +17,13 @@ export type CapabilityMatrix = Record<
 const ALL_CONSTRUCTS: CapabilityConstruct[] = [
   "interaction",
   "continuation",
+  "terminal",
   "reference",
   "sequence",
   "continuation_chain",
   "alternative",
   "parallel",
+  "region",
   "fork",
   "join",
   "extension",

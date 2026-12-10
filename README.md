@@ -6,7 +6,10 @@ Repository: <https://github.com/noobist-saiko/process-algebra-converter>
 
 ## Current status
 
-The project foundation is ready. It includes the React/TypeScript application shell, shared contracts, documentation, and a smoke test. The lexer, parser, semantic validator, generator, and converters are intentionally left for the assigned team members.
+The parser, semantic validator, generator, browser workflow, and the first
+assignment-scoped conversion rules are implemented. Advanced constructs may be
+recognized for diagnostics, but only the conversion subset documented in
+`assignment.md` is claimed as supported.
 
 ## Requirements
 
@@ -78,4 +81,5 @@ pnpm test
 pnpm run build
 ```
 
-Do not claim parser or converter correctness until the official grammar, semantic conversion rules, and corresponding tests are present.
+Run all checks before publishing or integrating a change. Unsupported advanced
+semantics must remain visible as diagnostics rather than approximated output.

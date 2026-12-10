@@ -9,9 +9,19 @@ import type { SemanticExpr, SemanticProgram } from "./ir";
 function toProcessNode(expr: SemanticExpr): ProcessNode {
   switch (expr.kind) {
     case "interaction":
-      return { kind: "interaction", name: expr.name };
+      return {
+        kind: "interaction",
+        name: expr.name,
+        ...(expr.metadata !== undefined ? { metadata: expr.metadata } : {}),
+      };
     case "continuation":
-      return { kind: "continuation", resolution: expr.resolution };
+      return {
+        kind: "continuation",
+        marker: expr.marker ?? "C",
+        resolution: expr.resolution,
+      };
+    case "terminal":
+      return { kind: "terminal", marker: expr.marker };
     case "reference":
       return {
         kind: "reference",
@@ -38,6 +48,12 @@ function toProcessNode(expr: SemanticExpr): ProcessNode {
         kind: "parallel",
         branches: expr.branches.map(toProcessNode),
       };
+    case "region":
+      return {
+        kind: "region",
+        attributes: expr.attributes,
+        expression: toProcessNode(expr.expression),
+      };
     case "fork":
       return {
         kind: "fork",
@@ -50,7 +66,33 @@ function toProcessNode(expr: SemanticExpr): ProcessNode {
         kind: "extension",
         construct: expr.construct,
         sourceForm: expr.sourceForm,
-        ...(expr.payload !== undefined ? { payload: expr.payload } : {}),
+        ...(expr.payload !== undefined
+          ? { payload: toExtensionPayload(expr.payload) }
+          : {}),
+      };
+  }
+}
+
+function toExtensionPayload(
+  payload: NonNullable<Extract<SemanticExpr, { kind: "extension" }>["payload"]>,
+): NonNullable<Extract<ProcessNode, { kind: "extension" }>["payload"]> {
+  switch (payload.construct) {
+    case "weak_sequence":
+      return { ...payload, interactions: payload.interactions.map(toProcessNode) };
+    case "region":
+      return { ...payload, expression: toProcessNode(payload.expression) };
+    case "pseudostate":
+      return { ...payload, branches: payload.branches.map(toProcessNode) };
+    case "combined_fragment":
+      return { ...payload, expression: toProcessNode(payload.expression) };
+    case "interrupt_region":
+      return {
+        ...payload,
+        handlers: payload.handlers.map((handler) => ({
+          ...handler,
+          expression: toProcessNode(handler.expression),
+        })),
+        body: toProcessNode(payload.body),
       };
   }
 }

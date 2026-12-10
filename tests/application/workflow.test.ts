@@ -2,6 +2,15 @@ import { describe, expect, it } from "vitest";
 import { analyzeSource, convertSource } from "../../src/application/workflow";
 import { SEMANTIC_DIAGNOSTIC_CODES } from "../../src/diagnostics";
 
+const DIRECTED_PAIRS = [
+  ["SMD", "AD"],
+  ["AD", "SMD"],
+  ["SMD", "SD"],
+  ["SD", "SMD"],
+  ["AD", "SD"],
+  ["SD", "AD"],
+] as const;
+
 describe("application workflow", () => {
   it("uses the semantic provider to report completeness and references", () => {
     const result = analyzeSource("System = ref Missing");
@@ -91,6 +100,104 @@ describe("application workflow", () => {
     expect(smd.appliedRules).toContain(
       "ad.fork-join.to-smd.orthogonal-completion",
     );
+    expect(smd.reparsed).toBe(true);
+  });
+
+  it.each(DIRECTED_PAIRS)(
+    "preserves a three-interaction strict sequence from %s to %s",
+    (source, target) => {
+      const result = convertSource(
+        "System = i1 strict i2 strict i3",
+        source,
+        target,
+      );
+
+      expect(result.output).toBe("System = i1 . i2 . i3");
+      expect(result.reparsed).toBe(true);
+    },
+  );
+
+  it.each(DIRECTED_PAIRS)(
+    "preserves guarded alternatives and explicit optional bypass from %s to %s",
+    (source, target) => {
+      const guarded = convertSource(
+        "System = (guard[x > 0], -, name[Positive]) alt (guard[x <= 0], -, name[Other])",
+        source,
+        target,
+      );
+      const optional = convertSource(
+        "System = (i1 . C) alt C",
+        source,
+        target,
+      );
+
+      expect(guarded.output).toContain("guard[x > 0]");
+      expect(guarded.output).toContain("guard[x <= 0]");
+      expect(guarded.reparsed).toBe(true);
+      expect(optional.output).toBe("System = i1 . C alt C");
+      expect(optional.reparsed).toBe(true);
+    },
+  );
+
+  it.each(DIRECTED_PAIRS)(
+    "preserves named references and simple hierarchy from %s to %s",
+    (source, target) => {
+      const result = convertSource(
+        'System = (["Checkout"]: ref Payment >> i3)\nPayment = i1 >> i2',
+        source,
+        target,
+      );
+
+      expect(result.output).toBe(
+        'System = (["Checkout"]: ref Payment >> i3)\nPayment = i1 >> i2',
+      );
+      expect(result.reparsed).toBe(true);
+    },
+  );
+
+  it.each(DIRECTED_PAIRS)(
+    "preserves continuation and terminal identity from %s to %s",
+    (source, target) => {
+      const result = convertSource(
+        "System = (i1 . C) alt (i2 . ©) alt 0 alt ◉",
+        source,
+        target,
+      );
+
+      expect(result.output).toBe(
+        "System = i1 . C alt i2 . © alt 0 alt ◉",
+      );
+      expect(result.reparsed).toBe(true);
+    },
+  );
+
+  it.each([
+    ["SMD", "AD"],
+    ["AD", "SMD"],
+  ] as const)(
+    "preserves basic guard and wrapper code from %s to %s",
+    (source, target) => {
+      const result = convertSource(
+        'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate])',
+        source,
+        target,
+      );
+
+      expect(result.output).toBe(
+        'System = (guard[i < 3], pre["i = 0"] post["i++"], name[Calculate])',
+      );
+      expect(result.reparsed).toBe(true);
+    },
+  );
+
+  it("round-trips the supported subset without losing structured information", () => {
+    const source =
+      'System = (["Nested"]: (guard[ready], pre["count = 0"] post["count++"], name[Work]) >> ref Done)\nDone = finish . 0';
+    const ad = convertSource(source, "SMD", "AD");
+    expect(ad.output).not.toBeNull();
+
+    const smd = convertSource(ad.output!, "AD", "SMD");
+    expect(smd.output).toBe(ad.output);
     expect(smd.reparsed).toBe(true);
   });
 });

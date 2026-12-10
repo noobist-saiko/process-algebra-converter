@@ -33,6 +33,14 @@ describe("equation generator", () => {
         "System = fork(ref A, ref B) >> join >> ref Done",
         "System = fork(ref A, ref B) >> join >> ref Done",
       ],
+      [
+        'System = (["Nested"]: i1 strict 0)',
+        'System = (["Nested"]: i1 . 0)',
+      ],
+      [
+        'System = (guard[x > 0], pre["x = 0"] post["x++"], name[Work]) . ◉',
+        'System = (guard[x > 0], pre["x = 0"] post["x++"], name[Work]) . ◉',
+      ],
     ];
 
     for (const [input, expected] of cases) {
